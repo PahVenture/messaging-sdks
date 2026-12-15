@@ -57,7 +57,7 @@ function renderPom(ir) {
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.source>17</maven.compiler.source>
         <maven.compiler.target>17</maven.compiler.target>
-        <jackson.version>2.18.2</jackson.version>
+        <jackson.version>2.23.1</jackson.version>
         <junit.version>5.11.3</junit.version>
     </properties>
 

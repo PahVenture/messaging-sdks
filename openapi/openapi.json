@@ -1,0 +1,4159 @@
+{
+  "components": {
+    "schemas": {
+      "AddSupportCommentRequest": {
+        "properties": {
+          "body": {
+            "maxLength": 8000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "file_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "type": "object"
+      },
+      "BillingCheckoutRequest": {
+        "properties": {
+          "apply_launch_promo": {
+            "type": "boolean"
+          },
+          "cycle": {
+            "enum": [
+              "monthly",
+              "annual"
+            ],
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "subscription",
+              "payg"
+            ],
+            "type": "string"
+          },
+          "plan_id": {
+            "enum": [
+              "starter",
+              "pro",
+              "scale"
+            ],
+            "type": "string"
+          },
+          "topup_usd": {
+            "enum": [
+              5,
+              10,
+              25,
+              50
+            ],
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "CloseSupportTicketRequest": {
+        "properties": {
+          "note": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "resolved",
+            "enum": [
+              "resolved",
+              "closed"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CompatibilityCheckRequest": {
+        "properties": {
+          "ai_client": {
+            "enum": [
+              "claude",
+              "chatgpt",
+              "custom_mcp",
+              "api"
+            ],
+            "type": "string"
+          },
+          "country_code": {
+            "example": "US",
+            "type": "string"
+          },
+          "monthly_messages_est": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "needs_groups": {
+            "type": "boolean"
+          },
+          "use_case": {
+            "enum": [
+              "ai_assistant",
+              "developer_api",
+              "saas_multi_tenant"
+            ],
+            "type": "string"
+          },
+          "whatsapp_app_type": {
+            "enum": [
+              "business_app",
+              "cloud_api",
+              "personal"
+            ],
+            "type": "string"
+          },
+          "whatsapp_version_ok": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "Contact": {
+        "properties": {
+          "blocked": {
+            "type": "boolean"
+          },
+          "bsuid": {
+            "type": "string"
+          },
+          "contact_id": {
+            "type": "string"
+          },
+          "phone_number_id": {
+            "type": "string"
+          },
+          "profile_name": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "integer"
+          },
+          "username": {
+            "type": "string"
+          },
+          "wa_id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ContactListResponse": {
+        "properties": {
+          "contacts": {
+            "items": {
+              "$ref": "#/components/schemas/Contact"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "Conversation": {
+        "properties": {
+          "contact_id": {
+            "type": "string"
+          },
+          "conversation_id": {
+            "type": "string"
+          },
+          "last_actor": {
+            "type": "string"
+          },
+          "last_message_at": {
+            "type": "integer"
+          },
+          "phone_number_id": {
+            "type": "string"
+          },
+          "service_window_expires_at": {
+            "type": "integer"
+          },
+          "unread_count": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ConversationListResponse": {
+        "properties": {
+          "conversations": {
+            "items": {
+              "$ref": "#/components/schemas/Conversation"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "CreateApiKeyRequest": {
+        "properties": {
+          "allowed_line_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "CreateReplyDraftRequest": {
+        "properties": {
+          "body": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "conversation_id": {
+            "type": "string"
+          },
+          "phone_number_id": {
+            "type": "string"
+          },
+          "recipient": {
+            "type": "string"
+          },
+          "reply_to_wamid": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "phone_number_id",
+          "body"
+        ],
+        "type": "object"
+      },
+      "CreateSaasConnectSessionRequest": {
+        "properties": {
+          "customer_name": {
+            "type": "string"
+          },
+          "expires_in_hours": {
+            "maximum": 168,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "external_ref": {
+            "description": "Your SaaS tenant or end-customer identifier",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "coexistence",
+              "cloud_api"
+            ],
+            "type": "string"
+          },
+          "redirect_url": {
+            "format": "uri",
+            "type": "string"
+          },
+          "webhook_url": {
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "external_ref"
+        ],
+        "type": "object"
+      },
+      "CreateSupportTicketRequest": {
+        "properties": {
+          "client_name": {
+            "type": "string"
+          },
+          "conversation_id": {
+            "type": "string"
+          },
+          "cursor_seq": {
+            "type": "integer"
+          },
+          "description": {
+            "maxLength": 16000,
+            "minLength": 5,
+            "type": "string"
+          },
+          "file_id": {
+            "type": "string"
+          },
+          "file_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "idempotency_key": {
+            "type": "string"
+          },
+          "impact": {
+            "type": "string"
+          },
+          "incident_timestamp": {
+            "type": "string"
+          },
+          "mcp_tool": {
+            "type": "string"
+          },
+          "message_id": {
+            "type": "string"
+          },
+          "meta_error_code": {
+            "type": "integer"
+          },
+          "meta_error_message": {
+            "type": "string"
+          },
+          "phone_number_id": {
+            "type": "string"
+          },
+          "pqr_type": {
+            "enum": [
+              "peticion",
+              "queja",
+              "reclamo",
+              "bug",
+              "facturacion"
+            ],
+            "type": "string"
+          },
+          "priority": {
+            "enum": [
+              "urgent",
+              "high",
+              "medium",
+              "low"
+            ],
+            "type": "string"
+          },
+          "severity": {
+            "type": "string"
+          },
+          "template_name": {
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 3,
+            "type": "string"
+          },
+          "wamid": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "description"
+        ],
+        "type": "object"
+      },
+      "CreateTemplateRequest": {
+        "properties": {
+          "category": {
+            "enum": [
+              "UTILITY",
+              "MARKETING",
+              "AUTHENTICATION"
+            ],
+            "type": "string"
+          },
+          "components": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "header_file_id": {
+            "description": "Optional library file_id for IMAGE, VIDEO, or DOCUMENT template header",
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "language",
+          "category",
+          "components"
+        ],
+        "type": "object"
+      },
+      "CreateWebhookRequest": {
+        "description": "Register a signed HTTPS outbound webhook endpoint. Supported signature_format modes: `pvm` (default), `stripe`, `standard_webhooks`, `github`, and `bearer`.",
+        "properties": {
+          "enabled": {
+            "default": true,
+            "type": "boolean"
+          },
+          "events": {
+            "default": [
+              "*"
+            ],
+            "description": "Event types or category wildcards (inspect GET /v1/webhooks/events).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "line_ids": {
+            "description": "Optional WhatsApp phone_number_id allowlist (omit or pass [] for all lines).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "signature_format": {
+            "default": "pvm",
+            "enum": [
+              "pvm",
+              "stripe",
+              "standard_webhooks",
+              "github",
+              "bearer"
+            ],
+            "type": "string"
+          },
+          "signature_header": {
+            "description": "Optional custom signature header name for pvm/stripe/github",
+            "type": "string"
+          },
+          "signing_secret": {
+            "description": "Optional receiver-defined signing secret or Bearer token. Auto-generated if omitted.",
+            "maxLength": 512,
+            "minLength": 12,
+            "type": "string"
+          },
+          "target_url": {
+            "description": "Public HTTPS destination URL (SSRF-protected)",
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "target_url"
+        ],
+        "type": "object"
+      },
+      "CreatedWebhookResponse": {
+        "properties": {
+          "created_at": {
+            "type": "integer"
+          },
+          "effective_signature_header": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "endpoint_id": {
+            "type": "string"
+          },
+          "events": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "line_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "signature_format": {
+            "type": "string"
+          },
+          "signature_header": {
+            "type": "string"
+          },
+          "signing_secret": {
+            "type": "string"
+          },
+          "target_url": {
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DeliveryModeRequest": {
+        "properties": {
+          "delivery_mode": {
+            "enum": [
+              "full_memory",
+              "direct_relay"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "delivery_mode"
+        ],
+        "type": "object"
+      },
+      "DraftListResponse": {
+        "properties": {
+          "drafts": {
+            "items": {
+              "$ref": "#/components/schemas/ReplyDraft"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "FinalizedMediaResponse": {
+        "properties": {
+          "byte_len": {
+            "type": "integer"
+          },
+          "direct_signed_download_url": {
+            "format": "uri",
+            "type": "string"
+          },
+          "download_url_expires_at": {
+            "type": "integer"
+          },
+          "file_id": {
+            "type": "string"
+          },
+          "file_name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "mime_type": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "signed_download_url": {
+            "format": "uri",
+            "type": "string"
+          },
+          "upload_id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "GenericObject": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "HealthResponse": {
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "service": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Line": {
+        "properties": {
+          "delivery_mode": {
+            "enum": [
+              "full_memory",
+              "direct_relay"
+            ],
+            "type": "string"
+          },
+          "display_phone_number": {
+            "type": "string"
+          },
+          "messaging_account_id": {
+            "type": "string"
+          },
+          "meta_status": {
+            "type": "string"
+          },
+          "mps_limit": {
+            "type": "integer"
+          },
+          "onboarding_mode": {
+            "type": "string"
+          },
+          "phone_number_id": {
+            "type": "string"
+          },
+          "quality_rating": {
+            "type": "string"
+          },
+          "registration_state": {
+            "type": "string"
+          },
+          "verified_name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "LineListResponse": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "MarkReadRequest": {
+        "properties": {
+          "typing_indicator": {
+            "default": false,
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "MediaAttachmentRef": {
+        "properties": {
+          "caption": {
+            "type": "string"
+          },
+          "file_id": {
+            "description": "Reusable workspace media library file_id (fil_...)",
+            "type": "string"
+          },
+          "filename": {
+            "type": "string"
+          },
+          "id": {
+            "description": "Direct Meta media ID",
+            "type": "string"
+          },
+          "link": {
+            "description": "Public HTTPS media link",
+            "format": "uri",
+            "type": "string"
+          },
+          "upload_id": {
+            "description": "Optional signed upload_id (upl_...) auto-finalized before sending",
+            "type": "string"
+          },
+          "voice": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "MediaFile": {
+        "properties": {
+          "byte_len": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "integer"
+          },
+          "file_id": {
+            "type": "string"
+          },
+          "file_name": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "image",
+              "video",
+              "audio",
+              "document",
+              "sticker"
+            ],
+            "type": "string"
+          },
+          "mime_type": {
+            "type": "string"
+          },
+          "phone_number_id": {
+            "type": "string"
+          },
+          "preview_url": {
+            "format": "uri",
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MediaListResponse": {
+        "properties": {
+          "media": {
+            "items": {
+              "$ref": "#/components/schemas/MediaFile"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "Message": {
+        "properties": {
+          "body_text": {
+            "type": "string"
+          },
+          "caption": {
+            "type": "string"
+          },
+          "conversation_id": {
+            "type": "string"
+          },
+          "direction": {
+            "enum": [
+              "inbound",
+              "outbound"
+            ],
+            "type": "string"
+          },
+          "is_failed": {
+            "type": "boolean"
+          },
+          "media_file_id": {
+            "type": "string"
+          },
+          "media_file_name": {
+            "type": "string"
+          },
+          "media_mime_type": {
+            "type": "string"
+          },
+          "media_url": {
+            "format": "uri",
+            "type": "string"
+          },
+          "message_id": {
+            "type": "string"
+          },
+          "meta_error_code": {
+            "type": "integer"
+          },
+          "msg_type": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "phone_number_id": {
+            "type": "string"
+          },
+          "sent_at": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "wamid": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MessageListResponse": {
+        "properties": {
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/Message"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "MessageSearchResponse": {
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/Message"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "OnboardingLinkRequest": {
+        "properties": {
+          "mode": {
+            "enum": [
+              "coexistence",
+              "cloud_api"
+            ],
+            "type": "string"
+          },
+          "ttl_secs": {
+            "default": 900,
+            "maximum": 1800,
+            "minimum": 60,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "OnboardingLinkResponse": {
+        "properties": {
+          "expires_at": {
+            "type": "integer"
+          },
+          "lines_connected": {
+            "type": "integer"
+          },
+          "onboarding_url": {
+            "format": "uri",
+            "type": "string"
+          },
+          "plan_active": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "PrepareMediaUploadRequest": {
+        "properties": {
+          "file_name": {
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "image",
+              "video",
+              "audio",
+              "document",
+              "sticker"
+            ],
+            "type": "string"
+          },
+          "mime_type": {
+            "type": "string"
+          },
+          "phone_number_id": {
+            "type": "string"
+          },
+          "sha256": {
+            "description": "Optional 64-char hex SHA-256 checksum verified on finalize",
+            "type": "string"
+          },
+          "size": {
+            "description": "Exact byte size (up to 5 MB image, 16 MB video/audio, 100 MB document, 500 KB animated WebP sticker)",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "upload_target": {
+            "default": "auto",
+            "description": "Upload destination: `auto` (default, presigned cloud storage URL compatible with restricted sandboxes), `storage`, or `direct` (first-party upload URL)",
+            "enum": [
+              "auto",
+              "storage",
+              "direct"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "file_name",
+          "mime_type",
+          "size",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "PrepareMediaUploadResponse": {
+        "properties": {
+          "direct_headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "direct_upload_url": {
+            "format": "uri",
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "integer"
+          },
+          "expires_in_secs": {
+            "type": "integer"
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "method": {
+            "type": "string"
+          },
+          "upload_id": {
+            "type": "string"
+          },
+          "upload_target": {
+            "type": "string"
+          },
+          "upload_url": {
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ReplyDraft": {
+        "properties": {
+          "body_text": {
+            "type": "string"
+          },
+          "conversation_id": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "integer"
+          },
+          "draft_id": {
+            "type": "string"
+          },
+          "phone_number_id": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ],
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SendMessageRequest": {
+        "properties": {
+          "audio": {
+            "$ref": "#/components/schemas/MediaAttachmentRef"
+          },
+          "contacts": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "document": {
+            "$ref": "#/components/schemas/MediaAttachmentRef"
+          },
+          "image": {
+            "$ref": "#/components/schemas/MediaAttachmentRef"
+          },
+          "interactive": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "location": {
+            "properties": {
+              "address": {
+                "type": "string"
+              },
+              "latitude": {
+                "type": "number"
+              },
+              "longitude": {
+                "type": "number"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "reaction": {
+            "properties": {
+              "emoji": {
+                "type": "string"
+              },
+              "message_id": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "recipient": {
+            "description": "Optional WhatsApp Business-Scoped User ID (BSUID)",
+            "type": "string"
+          },
+          "reply_to_wamid": {
+            "type": "string"
+          },
+          "sticker": {
+            "$ref": "#/components/schemas/MediaAttachmentRef"
+          },
+          "template": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "text": {
+            "properties": {
+              "body": {
+                "type": "string"
+              },
+              "preview_url": {
+                "type": "boolean"
+              }
+            },
+            "type": "object"
+          },
+          "to": {
+            "description": "Recipient phone in E.164 digits (e.g. 573001234567)",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "text",
+              "image",
+              "video",
+              "audio",
+              "document",
+              "sticker",
+              "location",
+              "contacts",
+              "reaction",
+              "interactive",
+              "template"
+            ],
+            "type": "string"
+          },
+          "video": {
+            "$ref": "#/components/schemas/MediaAttachmentRef"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "SendMessageResponse": {
+        "properties": {
+          "conversation_id": {
+            "type": "string"
+          },
+          "cursor_seq": {
+            "type": "integer"
+          },
+          "message_id": {
+            "type": "string"
+          },
+          "wamid": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SignedMediaUrlResponse": {
+        "properties": {
+          "direct_signed_url": {
+            "format": "uri",
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "integer"
+          },
+          "file_id": {
+            "type": "string"
+          },
+          "signed_url": {
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "StateEvent": {
+        "properties": {
+          "created_at": {
+            "type": "integer"
+          },
+          "entity_id": {
+            "type": "string"
+          },
+          "event_type": {
+            "type": "string"
+          },
+          "line_id": {
+            "type": "string"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "seq": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "StateEventsResponse": {
+        "properties": {
+          "cursor_seq": {
+            "type": "integer"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/StateEvent"
+            },
+            "type": "array"
+          },
+          "since_seq": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "SupportTicket": {
+        "properties": {
+          "created_at": {
+            "type": "integer"
+          },
+          "phone_number_id": {
+            "type": "string"
+          },
+          "pqr_type": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "support_ticket_id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "SupportTicketListResponse": {
+        "properties": {
+          "tickets": {
+            "items": {
+              "$ref": "#/components/schemas/SupportTicket"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "Template": {
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "components_json": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "messaging_account_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "template_id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TemplateListResponse": {
+        "properties": {
+          "templates": {
+            "items": {
+              "$ref": "#/components/schemas/Template"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "ToggleOveragesRequest": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "type": "object"
+      },
+      "UpdateDisplayNameRequest": {
+        "properties": {
+          "new_display_name": {
+            "description": "Requested WhatsApp Business display name submitted for Meta verification (up to 10 changes per 30 days)",
+            "maxLength": 128,
+            "minLength": 3,
+            "type": "string"
+          }
+        },
+        "required": [
+          "new_display_name"
+        ],
+        "type": "object"
+      },
+      "UpdateWebhookRequest": {
+        "description": "Update webhook destination, events, line_ids, signature format, custom secret, or pause/resume delivery via `enabled`.",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "events": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "line_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "signature_format": {
+            "enum": [
+              "pvm",
+              "stripe",
+              "standard_webhooks",
+              "github",
+              "bearer"
+            ],
+            "type": "string"
+          },
+          "signature_header": {
+            "type": "string"
+          },
+          "signing_secret": {
+            "maxLength": 512,
+            "minLength": 12,
+            "type": "string"
+          },
+          "target_url": {
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UploadMediaFromUrlRequest": {
+        "properties": {
+          "file_name": {
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "image",
+              "video",
+              "audio",
+              "document",
+              "sticker"
+            ],
+            "type": "string"
+          },
+          "mime_type": {
+            "description": "Optional MIME type override (inferred from remote Content-Type or URL path when omitted)",
+            "type": "string"
+          },
+          "phone_number_id": {
+            "type": "string"
+          },
+          "sha256": {
+            "description": "Optional 64-char hex SHA-256 digest verified after server-side download",
+            "type": "string"
+          },
+          "url": {
+            "description": "Public or presigned HTTPS URL to fetch server-side (up to 25 MB; SSRF-protected across redirects)",
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "UpsertContactRequest": {
+        "properties": {
+          "bsuid": {
+            "type": "string"
+          },
+          "phone_number_id": {
+            "type": "string"
+          },
+          "profile_name": {
+            "type": "string"
+          },
+          "wa_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "phone_number_id"
+        ],
+        "type": "object"
+      },
+      "WebhookEndpoint": {
+        "properties": {
+          "created_at": {
+            "type": "integer"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "endpoint_id": {
+            "type": "string"
+          },
+          "events": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "line_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "signature_format": {
+            "enum": [
+              "pvm",
+              "stripe",
+              "standard_webhooks",
+              "github",
+              "bearer"
+            ],
+            "type": "string"
+          },
+          "signature_header": {
+            "type": "string"
+          },
+          "target_url": {
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WebhookEventsCatalog": {
+        "properties": {
+          "events": {
+            "items": {
+              "properties": {
+                "category": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "event_type": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "presets": {
+            "items": {
+              "properties": {
+                "events": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "wildcards": {
+            "items": {
+              "properties": {
+                "category": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "pattern": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "WebhookListResponse": {
+        "properties": {
+          "webhooks": {
+            "items": {
+              "$ref": "#/components/schemas/WebhookEndpoint"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "BearerAuth": {
+        "bearerFormat": "OAuth 2.1 Bearer Token or Scoped API Key",
+        "scheme": "bearer",
+        "type": "http"
+      },
+      "MachinePayment": {
+        "description": "Machine Payments Protocol (MPP) credential via Stripe Shared Payment Token or Tempo USDC.e",
+        "scheme": "Payment",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "contact": {
+      "email": "hola@pahventure.com",
+      "name": "Pah Venture US, LLC"
+    },
+    "description": "Official WhatsApp Business messaging platform supporting Cloud API and Business App Coexistence across REST, GraphQL, real-time WebSocket streams, signed webhooks, official SDKs (TypeScript, Python, Go, Java, PHP), Remote MCP with OAuth 2.1 + 5 Agent Skills, and Agentic Commerce (MPP, x402, UCP, ACP).",
+    "title": "Pah Venture Messaging API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/.well-known/acp.json": {
+      "get": {
+        "security": [],
+        "summary": "Agentic Commerce Protocol (ACP 2026-04-17) discovery"
+      }
+    },
+    "/.well-known/agent-card.json": {
+      "get": {
+        "security": [],
+        "summary": "A2A v1.0 Agent Card"
+      }
+    },
+    "/.well-known/agent-skills/index.json": {
+      "get": {
+        "security": [],
+        "summary": "Agent Skills Discovery RFC v0.2.0 index"
+      }
+    },
+    "/.well-known/ai-catalog.json": {
+      "get": {
+        "security": [],
+        "summary": "ARD v1.0 AI Catalog manifest"
+      }
+    },
+    "/.well-known/api-catalog": {
+      "get": {
+        "security": [],
+        "summary": "RFC 9727 API Catalog linkset"
+      }
+    },
+    "/.well-known/http-message-signatures-directory": {
+      "get": {
+        "security": [],
+        "summary": "IETF Web Bot Auth Ed25519 key directory (RFC 9421)"
+      }
+    },
+    "/.well-known/oauth-authorization-server": {
+      "get": {
+        "security": [],
+        "summary": "OAuth 2.0 Authorization Server Metadata (RFC 8414 + CIMD)"
+      }
+    },
+    "/.well-known/oauth-protected-resource": {
+      "get": {
+        "security": [],
+        "summary": "OAuth 2.0 Protected Resource Metadata (RFC 9728)"
+      }
+    },
+    "/.well-known/ucp": {
+      "get": {
+        "security": [],
+        "summary": "Universal Commerce Protocol (UCP) profile"
+      }
+    },
+    "/acp/v1/catalog": {
+      "get": {
+        "security": [],
+        "summary": "Agentic Commerce Protocol (ACP 2026-04-17) USD plans & PAYG SKU catalog"
+      }
+    },
+    "/acp/v1/checkout_sessions": {
+      "post": {
+        "security": [],
+        "summary": "Create an ACP checkout session (supports Idempotency-Key)"
+      }
+    },
+    "/acp/v1/checkout_sessions/{session_id}": {
+      "get": {
+        "security": [],
+        "summary": "Retrieve an ACP checkout session"
+      }
+    },
+    "/acp/v1/checkout_sessions/{session_id}/cancel": {
+      "post": {
+        "security": [],
+        "summary": "Cancel an open ACP checkout session"
+      }
+    },
+    "/acp/v1/checkout_sessions/{session_id}/complete": {
+      "post": {
+        "security": [],
+        "summary": "Complete an ACP checkout session with Stripe Shared Payment Token (SPT)"
+      }
+    },
+    "/api/v1": {
+      "get": {
+        "description": "Returns HTTP 402 Payment Required with MPP (Stripe SPT) and x402 v2 (Base USDC) challenges when unpaid.",
+        "responses": {
+          "200": {
+            "description": "Compliance ruleset & official USD catalog with payment receipt"
+          },
+          "402": {
+            "description": "Payment Required (WWW-Authenticate: Payment & PAYMENT-REQUIRED)"
+          }
+        },
+        "security": [
+          {
+            "MachinePayment": []
+          }
+        ],
+        "summary": "Autonomous WhatsApp Business compliance ruleset & USD rate-card snapshot (MPP / x402)",
+        "x-payment-info": {
+          "amount": "0.50",
+          "currency": "usd",
+          "description": "Autonomous WhatsApp Business compliance ruleset and USD rate-card snapshot",
+          "intent": "charge",
+          "method": "stripe"
+        }
+      }
+    },
+    "/api/v1/utility/template-audit": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Structured template compliance report"
+          },
+          "402": {
+            "description": "Payment Required (MPP / x402)"
+          }
+        },
+        "security": [
+          {
+            "MachinePayment": []
+          }
+        ],
+        "summary": "Audit a WhatsApp Business message template payload for Meta policy & variable compliance (MPP / x402)",
+        "x-payment-info": {
+          "amount": "0.50",
+          "currency": "usd",
+          "description": "Stateless WhatsApp template compliance and variable sequence linter",
+          "intent": "charge",
+          "method": "stripe"
+        }
+      }
+    },
+    "/api/v1/wallet/topup": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Wallet top-up confirmed with payment receipt"
+          },
+          "402": {
+            "description": "Payment Required (MPP / x402)"
+          }
+        },
+        "security": [
+          {
+            "MachinePayment": []
+          }
+        ],
+        "summary": "Autonomous Pay-as-you-go USD wallet top-up ($5, $10, $25, or $50 USD via MPP / x402)",
+        "x-payment-info": {
+          "amount": "5.00",
+          "currency": "usd",
+          "description": "Prepaid USD messaging credit top-up ($5, $10, $25, or $50)",
+          "intent": "charge",
+          "method": "stripe"
+        }
+      }
+    },
+    "/graphql": {
+      "get": {
+        "summary": "GraphQL SDL schema"
+      },
+      "post": {
+        "summary": "Execute GraphQL query or mutation"
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "getHealth",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Operational health payload"
+          }
+        },
+        "security": [],
+        "summary": "Public service availability check",
+        "tags": [
+          "Workspace"
+        ]
+      }
+    },
+    "/mcp": {
+      "post": {
+        "summary": "Remote Streamable HTTP MCP server (2025-11-25 / 2026-07-28) with OAuth 2.1 auto-registration, 52 tools (including Signed Large-Media Uploads, Server-Side Media Import by URL, Support & PQR Tickets, Display Name Management, Business Profile Photo, Human-Approval Draft Queue, SaaS Connect Sessions, Direct Relay & Domain Event Notifications), Resources, Prompts, and 5 Agent Skills (SEP-2640)"
+      }
+    },
+    "/oauth/authorize": {
+      "get": {
+        "security": [],
+        "summary": "Interactive OAuth 2.1 browser authorization screen"
+      },
+      "post": {
+        "summary": "OAuth 2.1 PKCE S256 authorization code issuance"
+      }
+    },
+    "/oauth/register": {
+      "post": {
+        "security": [],
+        "summary": "OAuth 2.1 Dynamic Client Registration (RFC 7591)"
+      }
+    },
+    "/oauth/revoke": {
+      "post": {
+        "security": [],
+        "summary": "OAuth 2.0 Token Revocation (RFC 7009)"
+      }
+    },
+    "/oauth/token": {
+      "post": {
+        "security": [],
+        "summary": "OAuth 2.1 token exchange & refresh rotation"
+      }
+    },
+    "/ucp/v1/catalog": {
+      "get": {
+        "security": [],
+        "summary": "Universal Commerce Protocol (UCP) USD plans & PAYG SKU catalog"
+      }
+    },
+    "/ucp/v1/checkout-sessions": {
+      "post": {
+        "security": [],
+        "summary": "Create a UCP checkout session with Stripe Payments handler"
+      }
+    },
+    "/ucp/v1/checkout-sessions/{session_id}": {
+      "get": {
+        "security": [],
+        "summary": "Retrieve a UCP checkout session"
+      }
+    },
+    "/ucp/v1/checkout-sessions/{session_id}/complete": {
+      "post": {
+        "security": [],
+        "summary": "Complete a UCP checkout session using a Stripe Shared Payment Token (SPT)"
+      }
+    },
+    "/v1/accounts": {
+      "post": {
+        "summary": "Create an additional messaging workspace"
+      }
+    },
+    "/v1/api-keys": {
+      "get": {
+        "operationId": "listApiKeys",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "API keys list"
+          }
+        },
+        "summary": "List scoped API keys",
+        "tags": [
+          "Workspace"
+        ]
+      },
+      "post": {
+        "operationId": "createApiKey",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateApiKeyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Created API key (secret shown once)"
+          }
+        },
+        "summary": "Create scoped API key with optional line allowlist",
+        "tags": [
+          "Workspace"
+        ]
+      }
+    },
+    "/v1/api-keys/{key_id}": {
+      "delete": {
+        "operationId": "revokeApiKey",
+        "parameters": [
+          {
+            "description": "API key identifier",
+            "in": "path",
+            "name": "key_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Revocation confirmation"
+          }
+        },
+        "summary": "Revoke an API key",
+        "tags": [
+          "Workspace"
+        ]
+      }
+    },
+    "/v1/auth/change-email/confirm": {
+      "post": {
+        "security": [],
+        "summary": "Confirm email address change using single-use link token"
+      }
+    },
+    "/v1/auth/change-email/request": {
+      "post": {
+        "summary": "Initiate email address change (sends confirmation link to new email and warning to current email)"
+      }
+    },
+    "/v1/auth/change-password": {
+      "post": {
+        "summary": "Change password for authenticated user and revoke prior sessions"
+      }
+    },
+    "/v1/auth/forgot-password": {
+      "post": {
+        "security": [],
+        "summary": "Request a 30-minute single-use password recovery email (anti-enumeration)"
+      }
+    },
+    "/v1/auth/login": {
+      "post": {
+        "security": [],
+        "summary": "Sign in with email and password"
+      }
+    },
+    "/v1/auth/logout": {
+      "post": {
+        "security": [],
+        "summary": "Sign out and revoke session"
+      }
+    },
+    "/v1/auth/refresh": {
+      "post": {
+        "security": [],
+        "summary": "Refresh session token"
+      }
+    },
+    "/v1/auth/register": {
+      "post": {
+        "security": [],
+        "summary": "Create a user and messaging workspace"
+      }
+    },
+    "/v1/auth/resend-verification": {
+      "post": {
+        "summary": "Resend email ownership verification link to authenticated user"
+      }
+    },
+    "/v1/auth/reset-password": {
+      "post": {
+        "security": [],
+        "summary": "Complete password recovery using single-use token and revoke all prior sessions"
+      }
+    },
+    "/v1/auth/verify-email": {
+      "post": {
+        "security": [],
+        "summary": "Verify account email ownership using single-use confirmation link token"
+      }
+    },
+    "/v1/billing/checkout": {
+      "post": {
+        "operationId": "createBillingCheckout",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingCheckoutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Hosted checkout URL or billing portal deep link"
+          }
+        },
+        "summary": "Create a hosted USD checkout session for Starter, Pro, Scale, or Pay-as-you-go top-ups",
+        "tags": [
+          "Workspace"
+        ]
+      }
+    },
+    "/v1/billing/overages": {
+      "post": {
+        "operationId": "toggleBillingOverages",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToggleOveragesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Updated overages preference"
+          }
+        },
+        "summary": "Toggle opt-in metered overages on or off",
+        "tags": [
+          "Workspace"
+        ]
+      }
+    },
+    "/v1/billing/portal": {
+      "post": {
+        "operationId": "createBillingPortalSession",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Portal session URL"
+          }
+        },
+        "summary": "Open the self-service billing portal for invoices, payment methods, and plan changes",
+        "tags": [
+          "Workspace"
+        ]
+      }
+    },
+    "/v1/billing/wallet": {
+      "get": {
+        "operationId": "getBillingWallet",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Wallet balance and ledger entries"
+          }
+        },
+        "summary": "Inspect prepaid USD credit balance and ledger history",
+        "tags": [
+          "Workspace"
+        ]
+      }
+    },
+    "/v1/compatibility/check": {
+      "post": {
+        "operationId": "checkCompatibility",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompatibilityCheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Eligibility verdict, recommended route & 4-plan tier"
+          }
+        },
+        "security": [],
+        "summary": "Pre-checkout WhatsApp Business & AI/Developer compatibility checker (no card required)",
+        "tags": [
+          "Workspace"
+        ]
+      }
+    },
+    "/v1/compliance/requests": {
+      "get": {
+        "summary": "List formal data export and account deletion compliance requests"
+      },
+      "post": {
+        "summary": "Initiate a GDPR / Ley 1581 data export or account deletion request requiring link confirmation"
+      }
+    },
+    "/v1/compliance/requests/confirm": {
+      "post": {
+        "security": [],
+        "summary": "Confirm a formal compliance request via single-use email link token"
+      }
+    },
+    "/v1/contacts": {
+      "get": {
+        "operationId": "listContacts",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactListResponse"
+                }
+              }
+            },
+            "description": "Contacts list"
+          }
+        },
+        "summary": "List WhatsApp contacts",
+        "tags": [
+          "Contacts"
+        ]
+      },
+      "post": {
+        "operationId": "upsertContact",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertContactRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Upserted contact"
+          }
+        },
+        "summary": "Create or update contact",
+        "tags": [
+          "Contacts"
+        ]
+      }
+    },
+    "/v1/conversations": {
+      "get": {
+        "operationId": "listConversations",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationListResponse"
+                }
+              }
+            },
+            "description": "Conversations list"
+          }
+        },
+        "summary": "List conversations with unread counts and 24h service windows",
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
+    "/v1/conversations/{conversation_id}/messages": {
+      "get": {
+        "operationId": "listConversationMessages",
+        "parameters": [
+          {
+            "description": "Conversation identifier (conv_...)",
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageListResponse"
+                }
+              }
+            },
+            "description": "Conversation messages"
+          }
+        },
+        "summary": "List conversation message history including inline signed sticker and media URLs",
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
+    "/v1/drafts": {
+      "get": {
+        "operationId": "listReplyDrafts",
+        "parameters": [
+          {
+            "description": "Filter by draft status: pending, approved, or rejected",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftListResponse"
+                }
+              }
+            },
+            "description": "Reply drafts array"
+          }
+        },
+        "summary": "List Human-Approval AI Reply Drafts",
+        "tags": [
+          "Drafts"
+        ]
+      },
+      "post": {
+        "operationId": "createReplyDraft",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReplyDraftRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplyDraft"
+                }
+              }
+            },
+            "description": "Created pending draft"
+          }
+        },
+        "summary": "Stage an AI reply draft for human approval before sending on WhatsApp",
+        "tags": [
+          "Drafts"
+        ]
+      }
+    },
+    "/v1/drafts/{draft_id}/approve": {
+      "post": {
+        "operationId": "approveReplyDraft",
+        "parameters": [
+          {
+            "description": "Draft identifier (drf_...)",
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Sent message receipt and resolved draft"
+          }
+        },
+        "summary": "Approve and immediately send a pending AI reply draft on WhatsApp",
+        "tags": [
+          "Drafts"
+        ]
+      }
+    },
+    "/v1/drafts/{draft_id}/reject": {
+      "post": {
+        "operationId": "rejectReplyDraft",
+        "parameters": [
+          {
+            "description": "Draft identifier (drf_...)",
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Rejected draft record"
+          }
+        },
+        "summary": "Reject a pending AI reply draft without sending",
+        "tags": [
+          "Drafts"
+        ]
+      }
+    },
+    "/v1/lines": {
+      "get": {
+        "operationId": "listLines",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineListResponse"
+                }
+              }
+            },
+            "description": "Connected WhatsApp lines"
+          }
+        },
+        "summary": "List connected WhatsApp Business lines (unlimited lines, $0/line) including `delivery_mode`",
+        "tags": [
+          "Lines"
+        ]
+      }
+    },
+    "/v1/lines/sync-state": {
+      "get": {
+        "operationId": "getDeviceSyncState",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Sync progress states"
+          }
+        },
+        "summary": "Coexistence device sync progress (contacts & 6-month history)",
+        "tags": [
+          "Lines"
+        ]
+      }
+    },
+    "/v1/lines/{phone_number_id}/automation": {
+      "post": {
+        "operationId": "configureConversationalAutomation",
+        "parameters": [
+          {
+            "description": "WhatsApp Business phone_number_id",
+            "in": "path",
+            "name": "phone_number_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Updated automation configuration"
+          }
+        },
+        "summary": "Configure conversational automation (slash commands & ice breakers)",
+        "tags": [
+          "Lines"
+        ]
+      }
+    },
+    "/v1/lines/{phone_number_id}/block-users": {
+      "delete": {
+        "operationId": "unblockUsers",
+        "parameters": [
+          {
+            "description": "WhatsApp Business phone_number_id",
+            "in": "path",
+            "name": "phone_number_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Unblocked users response"
+          }
+        },
+        "summary": "Unblock WhatsApp users",
+        "tags": [
+          "Contacts"
+        ]
+      },
+      "post": {
+        "operationId": "blockUsers",
+        "parameters": [
+          {
+            "description": "WhatsApp Business phone_number_id",
+            "in": "path",
+            "name": "phone_number_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Blocked users response"
+          }
+        },
+        "summary": "Block WhatsApp users",
+        "tags": [
+          "Contacts"
+        ]
+      }
+    },
+    "/v1/lines/{phone_number_id}/delivery-mode": {
+      "post": {
+        "operationId": "setLineDeliveryMode",
+        "parameters": [
+          {
+            "description": "WhatsApp Business phone_number_id",
+            "in": "path",
+            "name": "phone_number_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeliveryModeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Updated delivery mode"
+          }
+        },
+        "summary": "Switch line between `full_memory` and `direct_relay`",
+        "tags": [
+          "Lines"
+        ]
+      }
+    },
+    "/v1/lines/{phone_number_id}/deregister": {
+      "post": {
+        "summary": "Disconnect standalone Cloud API line"
+      }
+    },
+    "/v1/lines/{phone_number_id}/display-name": {
+      "get": {
+        "operationId": "getDisplayNameStatus",
+        "parameters": [
+          {
+            "description": "WhatsApp Business phone_number_id",
+            "in": "path",
+            "name": "phone_number_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Display name verification status"
+          }
+        },
+        "summary": "Get WhatsApp Business Display Name verification and re-registration status",
+        "tags": [
+          "Lines"
+        ]
+      },
+      "post": {
+        "operationId": "updateDisplayName",
+        "parameters": [
+          {
+            "description": "WhatsApp Business phone_number_id",
+            "in": "path",
+            "name": "phone_number_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDisplayNameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Submitted display name request"
+          }
+        },
+        "summary": "Request a WhatsApp Business Display Name change via Meta verification",
+        "tags": [
+          "Lines"
+        ]
+      }
+    },
+    "/v1/lines/{phone_number_id}/media/{file_id}/header-handle": {
+      "post": {
+        "operationId": "createMediaHeaderHandle",
+        "parameters": [
+          {
+            "description": "WhatsApp Business phone_number_id",
+            "in": "path",
+            "name": "phone_number_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Media library file_id (fil_...)",
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Generated header_handle"
+          }
+        },
+        "summary": "Prepare a media file as a WhatsApp template header",
+        "tags": [
+          "Templates"
+        ]
+      }
+    },
+    "/v1/lines/{phone_number_id}/messages": {
+      "post": {
+        "operationId": "sendMessage",
+        "parameters": [
+          {
+            "description": "WhatsApp Business phone_number_id",
+            "in": "path",
+            "name": "phone_number_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendMessageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SendMessageResponse"
+                }
+              }
+            },
+            "description": "Accepted message receipt"
+          }
+        },
+        "summary": "Send a WhatsApp message (text, reply, media, sticker, location, contacts, reaction, interactive, template)",
+        "tags": [
+          "Messages"
+        ]
+      }
+    },
+    "/v1/lines/{phone_number_id}/messages/{wamid}/read": {
+      "post": {
+        "operationId": "markMessageRead",
+        "parameters": [
+          {
+            "description": "WhatsApp Business phone_number_id",
+            "in": "path",
+            "name": "phone_number_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "WhatsApp message ID (wamid...)",
+            "in": "path",
+            "name": "wamid",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkReadRequest"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Read receipt confirmation"
+          }
+        },
+        "summary": "Mark message as read with optional typing indicator",
+        "tags": [
+          "Messages"
+        ]
+      }
+    },
+    "/v1/lines/{phone_number_id}/profile": {
+      "get": {
+        "operationId": "getBusinessProfile",
+        "parameters": [
+          {
+            "description": "WhatsApp Business phone_number_id",
+            "in": "path",
+            "name": "phone_number_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Business profile payload"
+          }
+        },
+        "summary": "Get WhatsApp Business Profile (about, address, description, email, profile photo, websites, vertical)",
+        "tags": [
+          "Lines"
+        ]
+      },
+      "post": {
+        "operationId": "updateBusinessProfile",
+        "parameters": [
+          {
+            "description": "WhatsApp Business phone_number_id",
+            "in": "path",
+            "name": "phone_number_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Updated business profile"
+          }
+        },
+        "summary": "Update WhatsApp Business Profile fields including optional `profile_picture_file_id`",
+        "tags": [
+          "Lines"
+        ]
+      }
+    },
+    "/v1/lines/{phone_number_id}/qr-codes": {
+      "get": {
+        "operationId": "listQrCodes",
+        "parameters": [
+          {
+            "description": "WhatsApp Business phone_number_id",
+            "in": "path",
+            "name": "phone_number_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "QR codes list"
+          }
+        },
+        "summary": "List WhatsApp QR codes & short links",
+        "tags": [
+          "Lines"
+        ]
+      },
+      "post": {
+        "operationId": "createQrCode",
+        "parameters": [
+          {
+            "description": "WhatsApp Business phone_number_id",
+            "in": "path",
+            "name": "phone_number_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Created QR code"
+          }
+        },
+        "summary": "Create QR code",
+        "tags": [
+          "Lines"
+        ]
+      }
+    },
+    "/v1/lines/{phone_number_id}/qr-codes/{code}": {
+      "delete": {
+        "operationId": "deleteQrCode",
+        "parameters": [
+          {
+            "description": "WhatsApp Business phone_number_id",
+            "in": "path",
+            "name": "phone_number_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "QR code identifier",
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Deletion confirmation"
+          }
+        },
+        "summary": "Delete QR code",
+        "tags": [
+          "Lines"
+        ]
+      }
+    },
+    "/v1/lines/{phone_number_id}/register": {
+      "post": {
+        "summary": "Complete Cloud API 6-digit PIN registration or re-register within 14 days after Display Name approval"
+      }
+    },
+    "/v1/lines/{phone_number_id}/sync": {
+      "post": {
+        "operationId": "triggerCoexistenceSync",
+        "parameters": [
+          {
+            "description": "WhatsApp Business phone_number_id",
+            "in": "path",
+            "name": "phone_number_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Sync trigger response"
+          }
+        },
+        "summary": "Trigger Coexistence contacts/history sync within 24h window",
+        "tags": [
+          "Lines"
+        ]
+      }
+    },
+    "/v1/lines/{phone_number_id}/templates": {
+      "post": {
+        "operationId": "createTemplate",
+        "parameters": [
+          {
+            "description": "WhatsApp Business phone_number_id",
+            "in": "path",
+            "name": "phone_number_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTemplateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Created template payload"
+          }
+        },
+        "summary": "Create a WhatsApp message template",
+        "tags": [
+          "Templates"
+        ]
+      }
+    },
+    "/v1/lines/{phone_number_id}/templates/sync": {
+      "post": {
+        "operationId": "syncTemplates",
+        "parameters": [
+          {
+            "description": "WhatsApp Business phone_number_id",
+            "in": "path",
+            "name": "phone_number_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Sync summary"
+          }
+        },
+        "summary": "Sync WhatsApp message templates",
+        "tags": [
+          "Templates"
+        ]
+      }
+    },
+    "/v1/lines/{phone_number_id}/templates/{name}": {
+      "delete": {
+        "operationId": "deleteTemplate",
+        "parameters": [
+          {
+            "description": "WhatsApp Business phone_number_id",
+            "in": "path",
+            "name": "phone_number_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Template name",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Deletion confirmation"
+          }
+        },
+        "summary": "Delete a WhatsApp message template",
+        "tags": [
+          "Templates"
+        ]
+      }
+    },
+    "/v1/me": {
+      "get": {
+        "operationId": "getCurrentIdentity",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Authenticated identity and memberships"
+          }
+        },
+        "summary": "Current authenticated identity, email verification state, and workspace memberships",
+        "tags": [
+          "Workspace"
+        ]
+      }
+    },
+    "/v1/media": {
+      "get": {
+        "operationId": "listMedia",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaListResponse"
+                }
+              }
+            },
+            "description": "Stored media files"
+          }
+        },
+        "summary": "List stored media files and 512x512 WebP stickers (includes ready-to-render preview_url)",
+        "tags": [
+          "Media"
+        ]
+      },
+      "post": {
+        "operationId": "uploadMediaDirect",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Uploaded media record"
+          }
+        },
+        "summary": "Upload a media file or 512x512 WebP sticker via multipart/form-data",
+        "tags": [
+          "Media"
+        ]
+      }
+    },
+    "/v1/media/from-url": {
+      "post": {
+        "operationId": "uploadMediaFromUrl",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadMediaFromUrlRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinalizedMediaResponse"
+                }
+              }
+            },
+            "description": "Stored media file_id and short-lived signed download URLs"
+          }
+        },
+        "summary": "Import a media file (up to 25 MB) directly from a public or presigned HTTPS URL server-side with SSRF, WhatsApp, and quota validation",
+        "tags": [
+          "Media"
+        ]
+      }
+    },
+    "/v1/media/uploads/prepare": {
+      "post": {
+        "operationId": "prepareMediaUpload",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrepareMediaUploadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrepareMediaUploadResponse"
+                }
+              }
+            },
+            "description": "Short-lived signed PUT URL, exact required headers, and upload_id"
+          }
+        },
+        "summary": "Step 1: Prepare a signed large-media upload session (up to 16 MB video/audio, 5 MB image, 100 MB document)",
+        "tags": [
+          "Media"
+        ]
+      }
+    },
+    "/v1/media/uploads/{upload_id}": {
+      "put": {
+        "operationId": "uploadPreparedMediaDirect",
+        "parameters": [
+          {
+            "description": "Upload session ID (upl_...)",
+            "in": "path",
+            "name": "upload_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Uploaded byte length and computed SHA-256"
+          },
+          "403": {
+            "description": "Expired URL or altered signature / Content-Type / expected size"
+          }
+        },
+        "security": [],
+        "summary": "Step 2 (direct fallback): Upload raw media bytes to the first-party signed upload URL",
+        "tags": [
+          "Media"
+        ]
+      }
+    },
+    "/v1/media/uploads/{upload_id}/finalize": {
+      "post": {
+        "operationId": "finalizeMediaUpload",
+        "parameters": [
+          {
+            "description": "Upload session ID (upl_...)",
+            "in": "path",
+            "name": "upload_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinalizedMediaResponse"
+                }
+              }
+            },
+            "description": "Finalized media file_id and signed download URL"
+          }
+        },
+        "summary": "Step 3: Verify SHA-256 & WhatsApp constraints, register reusable file_id, and return signed download URL",
+        "tags": [
+          "Media"
+        ]
+      }
+    },
+    "/v1/media/{file_id}": {
+      "get": {
+        "operationId": "downloadMedia",
+        "parameters": [
+          {
+            "description": "Media library file_id (fil_...)",
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Binary media stream"
+          }
+        },
+        "summary": "Stream download of stored media or sticker",
+        "tags": [
+          "Media"
+        ]
+      }
+    },
+    "/v1/media/{file_id}/signed-url": {
+      "get": {
+        "operationId": "getMediaSignedUrl",
+        "parameters": [
+          {
+            "description": "Media library file_id (fil_...)",
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Validity in seconds (30..3600, default 300)",
+            "in": "query",
+            "name": "ttl_secs",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedMediaUrlResponse"
+                }
+              }
+            },
+            "description": "Signed media download URL"
+          }
+        },
+        "summary": "Generate a short-lived streaming signed download URL",
+        "tags": [
+          "Media"
+        ]
+      }
+    },
+    "/v1/messages/search": {
+      "get": {
+        "operationId": "searchMessages",
+        "parameters": [
+          {
+            "description": "Search query keywords",
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSearchResponse"
+                }
+              }
+            },
+            "description": "Matching messages"
+          }
+        },
+        "summary": "Full-text message search",
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
+    "/v1/notifications/catalog": {
+      "get": {
+        "security": [],
+        "summary": "List all 33 domain events (including 6 support/PQR operations events) and transactional email notification policies"
+      }
+    },
+    "/v1/notifications/deliveries": {
+      "get": {
+        "summary": "Inspect transactional email delivery audit trail and provider message IDs"
+      }
+    },
+    "/v1/notifications/events": {
+      "get": {
+        "summary": "List persisted domain events for the workspace (?category=...&limit=50)"
+      }
+    },
+    "/v1/notifications/preferences": {
+      "get": {
+        "summary": "Get workspace transactional email preferences and effective recipient"
+      },
+      "put": {
+        "summary": "Update workspace optional notification toggles and email locale (security & compliance alerts remain enforced)"
+      }
+    },
+    "/v1/notifications/test": {
+      "post": {
+        "summary": "Dispatch a test transactional verification email"
+      }
+    },
+    "/v1/onboarding/connect-sessions": {
+      "get": {
+        "operationId": "listSaasConnectSessions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Connect sessions list"
+          }
+        },
+        "summary": "List Third-Party SaaS end-customer connect sessions (`external_ref`)",
+        "tags": [
+          "Onboarding"
+        ]
+      },
+      "post": {
+        "operationId": "createSaasConnectSession",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSaasConnectSessionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Created connect session with temporary `connect_url`"
+          }
+        },
+        "summary": "Create a temporary Third-Party SaaS connect session URL bound to your `external_ref`",
+        "tags": [
+          "Onboarding"
+        ]
+      }
+    },
+    "/v1/onboarding/connect-sessions/{session_id}": {
+      "delete": {
+        "operationId": "revokeSaasConnectSession",
+        "parameters": [
+          {
+            "description": "SaaS connect session ID",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Revocation confirmation"
+          }
+        },
+        "summary": "Revoke an isolated Third-Party SaaS connect session",
+        "tags": [
+          "Onboarding"
+        ]
+      }
+    },
+    "/v1/onboarding/link": {
+      "post": {
+        "operationId": "createOnboardingLink",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnboardingLinkRequest"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingLinkResponse"
+                }
+              }
+            },
+            "description": "Short-lived single-use onboarding URL"
+          }
+        },
+        "summary": "Issue a short-lived single-use onboarding handoff URL to link a WhatsApp Business line",
+        "tags": [
+          "Onboarding"
+        ]
+      }
+    },
+    "/v1/onboarding/meta/complete": {
+      "post": {
+        "summary": "Complete WhatsApp Business onboarding (Coexistence or Cloud API)"
+      }
+    },
+    "/v1/onboarding/meta/config": {
+      "get": {
+        "summary": "WhatsApp Business onboarding configuration"
+      }
+    },
+    "/v1/state/events": {
+      "get": {
+        "operationId": "getStateEvents",
+        "parameters": [
+          {
+            "description": "Last seen cursor_seq (0 for start)",
+            "in": "query",
+            "name": "since_seq",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Maximum events to return (1-500)",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Optional phone_number_id filter",
+            "in": "query",
+            "name": "line_id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StateEventsResponse"
+                }
+              }
+            },
+            "description": "Incremental state events"
+          }
+        },
+        "summary": "Incremental messaging event feed",
+        "tags": [
+          "Workspace"
+        ]
+      }
+    },
+    "/v1/state/summary": {
+      "get": {
+        "operationId": "getStateSummary",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Summary counters"
+          }
+        },
+        "summary": "Workspace messaging summary counters",
+        "tags": [
+          "Workspace"
+        ]
+      }
+    },
+    "/v1/support/tickets": {
+      "get": {
+        "operationId": "listSupportTickets",
+        "parameters": [
+          {
+            "description": "Filter by status (open, in_progress, resolved, closed, reopened)",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Maximum tickets to return (default 50)",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportTicketListResponse"
+                }
+              }
+            },
+            "description": "Support tickets list"
+          }
+        },
+        "summary": "List support / PQR tickets isolated to the current workspace",
+        "tags": [
+          "Support"
+        ]
+      },
+      "post": {
+        "operationId": "createSupportTicket",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSupportTicketRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportTicket"
+                }
+              }
+            },
+            "description": "Created support ticket"
+          }
+        },
+        "summary": "Create a support / PQR ticket with idempotency_key, structured metadata, and optional file attachments",
+        "tags": [
+          "Support"
+        ]
+      }
+    },
+    "/v1/support/tickets/{ticket_id}": {
+      "get": {
+        "operationId": "getSupportTicket",
+        "parameters": [
+          {
+            "description": "Support ticket ID (sup_...)",
+            "in": "path",
+            "name": "ticket_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Support ticket details"
+          }
+        },
+        "summary": "Inspect a workspace support / PQR ticket with live status and public support comments",
+        "tags": [
+          "Support"
+        ]
+      }
+    },
+    "/v1/support/tickets/{ticket_id}/close": {
+      "post": {
+        "operationId": "closeSupportTicket",
+        "parameters": [
+          {
+            "description": "Support ticket ID (sup_...)",
+            "in": "path",
+            "name": "ticket_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseSupportTicketRequest"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Closed support ticket"
+          }
+        },
+        "summary": "Close an open, in_progress, or reopened support / PQR ticket",
+        "tags": [
+          "Support"
+        ]
+      }
+    },
+    "/v1/support/tickets/{ticket_id}/comments": {
+      "post": {
+        "operationId": "addSupportTicketComment",
+        "parameters": [
+          {
+            "description": "Support ticket ID (sup_...)",
+            "in": "path",
+            "name": "ticket_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddSupportCommentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Created support comment"
+          }
+        },
+        "summary": "Add a customer comment and optional media library attachments to an existing support ticket",
+        "tags": [
+          "Support"
+        ]
+      }
+    },
+    "/v1/support/tickets/{ticket_id}/reopen": {
+      "post": {
+        "operationId": "reopenSupportTicket",
+        "parameters": [
+          {
+            "description": "Support ticket ID (sup_...)",
+            "in": "path",
+            "name": "ticket_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Reopened support ticket"
+          }
+        },
+        "summary": "Reopen a previously resolved or closed support / PQR ticket",
+        "tags": [
+          "Support"
+        ]
+      }
+    },
+    "/v1/templates": {
+      "get": {
+        "operationId": "listTemplates",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateListResponse"
+                }
+              }
+            },
+            "description": "Templates list"
+          }
+        },
+        "summary": "List synchronized message templates",
+        "tags": [
+          "Templates"
+        ]
+      }
+    },
+    "/v1/usage": {
+      "get": {
+        "operationId": "getAccountUsage",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Usage and next-invoice estimate payload"
+          }
+        },
+        "summary": "Current plan quotas, fair-metering breakdown, next-invoice estimator, USD wallet balance, and live usage",
+        "tags": [
+          "Workspace"
+        ]
+      }
+    },
+    "/v1/webhooks": {
+      "get": {
+        "operationId": "listWebhooks",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookListResponse"
+                }
+              }
+            },
+            "description": "Webhook endpoints list"
+          }
+        },
+        "summary": "List outbound webhook endpoints (including subscribed events, line_ids, signature_format, and enabled state)",
+        "tags": [
+          "Webhooks"
+        ]
+      },
+      "post": {
+        "operationId": "createWebhook",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWebhookRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedWebhookResponse"
+                }
+              }
+            },
+            "description": "Created webhook endpoint with signing_secret shown once"
+          }
+        },
+        "summary": "Create signed outbound webhook endpoint with event and line filtering",
+        "tags": [
+          "Webhooks"
+        ]
+      }
+    },
+    "/v1/webhooks/deliveries": {
+      "get": {
+        "operationId": "listWebhookDeliveries",
+        "parameters": [
+          {
+            "description": "Filter deliveries by webhook endpoint_id",
+            "in": "query",
+            "name": "endpoint_id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Maximum deliveries to return (1-200)",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Webhook deliveries list"
+          }
+        },
+        "summary": "Inspect deduplicated outbound webhook delivery history",
+        "tags": [
+          "Webhooks"
+        ]
+      }
+    },
+    "/v1/webhooks/events": {
+      "get": {
+        "operationId": "listWebhookEvents",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookEventsCatalog"
+                }
+              }
+            },
+            "description": "Canonical webhook event catalog, wildcards, and presets"
+          }
+        },
+        "security": [],
+        "summary": "List all valid outbound webhook event types, category wildcards, and curated presets",
+        "tags": [
+          "Webhooks"
+        ]
+      }
+    },
+    "/v1/webhooks/{endpoint_id}": {
+      "delete": {
+        "operationId": "deleteWebhook",
+        "parameters": [
+          {
+            "description": "Webhook endpoint ID (wh_...)",
+            "in": "path",
+            "name": "endpoint_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Deletion confirmation"
+          }
+        },
+        "summary": "Delete outbound webhook endpoint",
+        "tags": [
+          "Webhooks"
+        ]
+      },
+      "patch": {
+        "operationId": "updateWebhook",
+        "parameters": [
+          {
+            "description": "Webhook endpoint ID (wh_...)",
+            "in": "path",
+            "name": "endpoint_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWebhookRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookEndpoint"
+                }
+              }
+            },
+            "description": "Updated webhook endpoint"
+          }
+        },
+        "summary": "Update outbound webhook endpoint (events, line_ids, signature_format, URL, secret, or enabled state)",
+        "tags": [
+          "Webhooks"
+        ]
+      }
+    },
+    "/v1/webhooks/{endpoint_id}/rotate-secret": {
+      "post": {
+        "operationId": "rotateWebhookSecret",
+        "parameters": [
+          {
+            "description": "Webhook endpoint ID (wh_...)",
+            "in": "path",
+            "name": "endpoint_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "New signing_secret shown once"
+          }
+        },
+        "summary": "Rotate webhook signing_secret",
+        "tags": [
+          "Webhooks"
+        ]
+      }
+    },
+    "/v1/webhooks/{endpoint_id}/test": {
+      "post": {
+        "operationId": "testWebhook",
+        "parameters": [
+          {
+            "description": "Webhook endpoint ID (wh_...)",
+            "in": "path",
+            "name": "endpoint_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Queued test delivery receipt"
+          }
+        },
+        "summary": "Send a signed test webhook event",
+        "tags": [
+          "Webhooks"
+        ]
+      }
+    },
+    "/v1/ws": {
+      "get": {
+        "summary": "Real-time WebSocket event stream"
+      }
+    }
+  },
+  "security": [
+    {
+      "BearerAuth": []
+    }
+  ],
+  "servers": [
+    {
+      "description": "Production",
+      "url": "https://messaging.pahventure.com"
+    }
+  ],
+  "tags": [
+    {
+      "description": "Connected WhatsApp Business lines, display names, profiles, QR codes, and delivery modes",
+      "name": "Lines"
+    },
+    {
+      "description": "Send text, media, stickers, interactive messages, templates, reactions, and read receipts",
+      "name": "Messages"
+    },
+    {
+      "description": "Live inbox threads, message history with inline media URLs, and full-text search",
+      "name": "Conversations"
+    },
+    {
+      "description": "WhatsApp contacts synced from conversations and Business App Coexistence",
+      "name": "Contacts"
+    },
+    {
+      "description": "Media library, 512x512 WebP stickers, presigned large-file uploads (up to 100 MB), and server-side HTTPS URL import",
+      "name": "Media"
+    },
+    {
+      "description": "Synchronize, create, and delete WhatsApp Business message templates",
+      "name": "Templates"
+    },
+    {
+      "description": "Human-in-the-Loop AI reply draft queue (stage, approve & send, or reject)",
+      "name": "Drafts"
+    },
+    {
+      "description": "Signed outbound webhooks with event catalog, wildcards, line filters, and multi-format HMAC/Bearer signatures",
+      "name": "Webhooks"
+    },
+    {
+      "description": "Short-lived onboarding handoff links and isolated multi-tenant SaaS Connect sessions",
+      "name": "Onboarding"
+    },
+    {
+      "description": "Workspace-isolated support and PQR ticket management",
+      "name": "Support"
+    },
+    {
+      "description": "Workspace identity, usage quotas, state events, API keys, and billing",
+      "name": "Workspace"
+    }
+  ],
+  "x-service-info": {
+    "categories": [
+      "messaging",
+      "whatsapp",
+      "communications",
+      "ai-agents",
+      "payments"
+    ],
+    "docs": {
+      "agentSkills": "https://messaging.pahventure.com/.well-known/agent-skills/index.json",
+      "apiCatalog": "https://messaging.pahventure.com/.well-known/api-catalog",
+      "developers": "https://messaging.pahventure.com/en/developers/",
+      "homepage": "https://messaging.pahventure.com/",
+      "llms": "https://messaging.pahventure.com/llms.txt",
+      "sdks": "https://github.com/PahVenture/messaging-sdks"
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "generator": "pahventure-messaging-sdk-generator/1.0",
+  "api_title": "Pah Venture Messaging API",
+  "api_version": "0.1.0",
+  "base_url": "https://messaging.pahventure.com",
+  "openapi_sha256": "11acaab7e2a514a8d4ce0d1b4a5b15b95b5705ebda60b39e66da5f3b5145d21c",
+  "models_count": 57,
+  "resources_count": 11,
+  "operations_count": 67,
+  "languages": [
+    "typescript",
+    "python",
+    "go",
+    "java",
+    "php"
+  ]
+}

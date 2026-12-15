@@ -1,0 +1,31 @@
+{
+  "name": "pahventure/messaging",
+  "description": "Official zero-dependency PHP 8.1+ SDK for Pah Venture Messaging (WhatsApp Business API)",
+  "type": "library",
+  "license": "MIT",
+  "homepage": "https://messaging.pahventure.com/en/developers/",
+  "require": {
+    "php": ">=8.1",
+    "ext-curl": "*",
+    "ext-json": "*"
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^10.5"
+  },
+  "autoload": {
+    "psr-4": {
+      "PahVenture\\Messaging\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "PahVenture\\Messaging\\Tests\\": "tests/"
+    }
+  },
+  "scripts": {
+    "test": "phpunit tests"
+  },
+  "extra": {
+    "openapi-version": "0.1.0"
+  }
+}

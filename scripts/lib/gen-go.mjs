@@ -747,7 +747,8 @@ func TestAPIErrorParsing(t *testing.T) {
 func TestVerifyAllWebhookFormats(t *testing.T) {
 	payload := []byte(\`{"event":"message.inbound"}\`)
 	var now int64 = 1770000000
-	secret := "whsec_c2VjcmV0X2tleV8xMjM0NTY3ODkw"
+	rawTestKey := []byte("pvm-unit-test-signing-key")
+	secret := "whsec_" + base64.StdEncoding.EncodeToString(rawTestKey)
 
 	mac := hmac.New(sha256.New, []byte(secret))
 	mac.Write([]byte("1770000000."))

@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
   regenerate:
@@ -43,15 +44,23 @@ jobs:
         run: |
           SPEC_URL="${{ inputs.spec_url || 'https://messaging.pahventure.com/v1/openapi.json' }}"
           ./scripts/generate-sdks.sh --url "$SPEC_URL" --out . --test
+          rm -rf typescript/node_modules typescript/dist typescript/package-lock.json java/target php/vendor
 
-      - name: Commit updated SDKs if changed
+      - name: Open PR if SDKs changed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [[ -n "$(git status --porcelain)" ]]; then
+            BRANCH="chore/sync-sdks-$(date -u +%Y%m%d-%H%M%S)"
             git config user.name "Pah Venture Automation"
             git config user.email "hola@pahventure.com"
+            git checkout -b "$BRANCH"
             git add openapi manifest.json typescript python go java php
             git commit -m "chore(sdks): regenerate SDKs from OpenAPI 3.1 spec"
-            git push origin main
+            git push origin "$BRANCH"
+            gh pr create --base main --head "$BRANCH" \
+              --title "chore(sdks): regenerate SDKs from OpenAPI 3.1 spec" \
+              --body "Automated regeneration from live OpenAPI 3.1 specification. All 5 SDK test suites passed."
           else
             echo "SDKs are already up to date."
           fi

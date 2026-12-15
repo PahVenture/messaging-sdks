@@ -826,7 +826,8 @@ test('throws PahVentureApiError on non-2xx responses', async () => {
 test('verifies all 5 webhook signature formats', () => {
   const payload = JSON.stringify({ event: 'message.inbound', data: { text: 'hola' } });
   const now = 1770000000;
-  const secret = 'whsec_c2VjcmV0X2tleV8xMjM0NTY3ODkw';
+  const rawTestKey = Buffer.from('pvm-unit-test-signing-key', 'utf8');
+  const secret = 'whsec_' + rawTestKey.toString('base64');
 
   // 1. pvm
   const pvmHex = createHmac('sha256', secret).update(\`\${now}.\${payload}\`).digest('hex');

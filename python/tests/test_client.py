@@ -120,7 +120,8 @@ class PahVentureClientTests(unittest.TestCase):
     def test_verify_all_webhook_formats(self):
         payload = '{"event":"message.inbound"}'
         now = 1770000000
-        secret = "whsec_c2VjcmV0X2tleV8xMjM0NTY3ODkw"
+        raw_test_key = b"pvm-unit-test-signing-key"
+        secret = "whsec_" + base64.b64encode(raw_test_key).decode()
 
         pvm_hex = hmac.new(secret.encode(), f"{now}.{payload}".encode(), hashlib.sha256).hexdigest()
         self.assertTrue(

@@ -90,20 +90,32 @@ const FORBIDDEN_INTERNAL_TERMS = [
   'cloudflare',
 ];
 
+const FORBIDDEN_SECRET_PATTERNS = [
+  /whsec_[A-Za-z0-9+/=_-]{16,}/,
+  /sk_(?:live|test)_[A-Za-z0-9]{16,}/,
+  /ghp_[A-Za-z0-9]{20,}/,
+];
+
 function verifyNoInternalLeaks(langDirs) {
   const leaks = [];
   for (const dir of langDirs) {
     for (const file of walkFiles(dir)) {
-      const content = readFileSync(file, 'utf8').toLowerCase();
+      const raw = readFileSync(file, 'utf8');
+      const content = raw.toLowerCase();
       for (const term of FORBIDDEN_INTERNAL_TERMS) {
         if (content.includes(term)) {
           leaks.push(`${file} contains forbidden term "${term}"`);
         }
       }
+      for (const rx of FORBIDDEN_SECRET_PATTERNS) {
+        if (rx.test(raw)) {
+          leaks.push(`${file} matches secret-scanning pattern ${rx}`);
+        }
+      }
     }
   }
   if (leaks.length > 0) {
-    throw new Error(`Internal terminology leak detected in generated SDKs:\n- ${leaks.join('\n- ')}`);
+    throw new Error(`Internal terminology or secret-pattern leak detected in generated SDKs:\n- ${leaks.join('\n- ')}`);
   }
 }
 

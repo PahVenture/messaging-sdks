@@ -89,7 +89,7 @@ final class ClientTest extends TestCase
     {
         $payload = '{"event":"message.inbound"}';
         $now = 1770000000;
-        $secret = 'whsec_c2VjcmV0X2tleV8xMjM0NTY3ODkw';
+        $secret = 'whsec_' . base64_encode('pvm-unit-test-signing-key');
 
         $pvmHex = hash_hmac('sha256', $now . '.' . $payload, $secret);
         $this->assertTrue(WebhookVerifier::verify($payload, ['X-PVM-Signature-256' => "t={$now},v1={$pvmHex}"], $secret, 'pvm', null, 300, $now));

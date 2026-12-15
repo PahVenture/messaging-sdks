@@ -57,7 +57,7 @@ function renderPom(ir) {
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.source>17</maven.compiler.source>
         <maven.compiler.target>17</maven.compiler.target>
-        <jackson.version>2.18.2</jackson.version>
+        <jackson.version>2.23.1</jackson.version>
         <junit.version>5.11.3</junit.version>
     </properties>
 
@@ -744,7 +744,7 @@ class PahVentureClientTest {
     void verifiesWebhookSignatures() throws Exception {
         byte[] payload = "{\\"event\\":\\"message.inbound\\"}".getBytes(StandardCharsets.UTF_8);
         long now = 1770000000L;
-        String secret = "whsec_c2VjcmV0X2tleV8xMjM0NTY3ODkw";
+        String secret = "whsec_" + Base64.getEncoder().encodeToString("pvm-unit-test-signing-key".getBytes(StandardCharsets.UTF_8));
 
         Mac mac = Mac.getInstance("HmacSHA256");
         mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));

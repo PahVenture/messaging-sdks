@@ -1594,26 +1594,47 @@
     },
     "/acp/v1/checkout_sessions": {
       "post": {
-        "security": [],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Create an ACP checkout session (supports Idempotency-Key)"
       }
     },
     "/acp/v1/checkout_sessions/{session_id}": {
       "get": {
-        "security": [],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Retrieve an ACP checkout session"
       }
     },
     "/acp/v1/checkout_sessions/{session_id}/cancel": {
       "post": {
-        "security": [],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Cancel an open ACP checkout session"
       }
     },
     "/acp/v1/checkout_sessions/{session_id}/complete": {
       "post": {
-        "security": [],
-        "summary": "Complete an ACP checkout session with Stripe Shared Payment Token (SPT)"
+        "responses": {
+          "501": {
+            "description": "Not Implemented — autonomous checkout completion is currently unavailable pending automated fulfillment"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Complete an ACP checkout session (currently unavailable pending automated fulfillment)"
       }
     },
     "/api/v1": {
@@ -1670,26 +1691,16 @@
     "/api/v1/wallet/topup": {
       "post": {
         "responses": {
-          "200": {
-            "description": "Wallet top-up confirmed with payment receipt"
-          },
-          "402": {
-            "description": "Payment Required (MPP / x402)"
+          "501": {
+            "description": "Not Implemented — autonomous wallet top-up is currently unavailable pending automated fulfillment; use the workspace billing checkout flow"
           }
         },
         "security": [
           {
-            "MachinePayment": []
+            "BearerAuth": []
           }
         ],
-        "summary": "Autonomous Pay-as-you-go USD wallet top-up ($5, $10, $25, or $50 USD via MPP / x402)",
-        "x-payment-info": {
-          "amount": "5.00",
-          "currency": "usd",
-          "description": "Prepaid USD messaging credit top-up ($5, $10, $25, or $50)",
-          "intent": "charge",
-          "method": "stripe"
-        }
+        "summary": "Autonomous Pay-as-you-go USD wallet top-up (currently unavailable pending automated fulfillment)"
       }
     },
     "/graphql": {
@@ -1762,20 +1773,47 @@
     },
     "/ucp/v1/checkout-sessions": {
       "post": {
-        "security": [],
-        "summary": "Create a UCP checkout session with Stripe Payments handler"
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Create a UCP checkout session"
       }
     },
     "/ucp/v1/checkout-sessions/{session_id}": {
       "get": {
-        "security": [],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Retrieve a UCP checkout session"
+      }
+    },
+    "/ucp/v1/checkout-sessions/{session_id}/cancel": {
+      "post": {
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Cancel an open UCP checkout session"
       }
     },
     "/ucp/v1/checkout-sessions/{session_id}/complete": {
       "post": {
-        "security": [],
-        "summary": "Complete a UCP checkout session using a Stripe Shared Payment Token (SPT)"
+        "responses": {
+          "501": {
+            "description": "Not Implemented — autonomous checkout completion is currently unavailable pending automated fulfillment"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Complete a UCP checkout session (currently unavailable pending automated fulfillment)"
       }
     },
     "/v1/accounts": {
@@ -3262,6 +3300,14 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
             "description": "Binary media stream"
           }
         },
@@ -4154,6 +4200,34 @@
       "homepage": "https://messaging.pahventure.com/",
       "llms": "https://messaging.pahventure.com/llms.txt",
       "sdks": "https://github.com/PahVenture/messaging-sdks"
+    },
+    "sdks": {
+      "go": {
+        "package": "github.com/PahVenture/messaging-sdks/go",
+        "path": "go",
+        "registry": "go"
+      },
+      "java": {
+        "package": "com.pahventure:messaging-sdk",
+        "path": "java",
+        "registry": "maven"
+      },
+      "php": {
+        "package": "pahventure/messaging",
+        "path": "php",
+        "registry": "packagist"
+      },
+      "python": {
+        "package": "pahventure-messaging",
+        "path": "python",
+        "registry": "pypi"
+      },
+      "repo": "https://github.com/PahVenture/messaging-sdks",
+      "typescript": {
+        "package": "@pahventure/messaging",
+        "path": "typescript",
+        "registry": "npm"
+      }
     }
   }
 }

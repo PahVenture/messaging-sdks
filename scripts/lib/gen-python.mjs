@@ -117,13 +117,29 @@ def _decode_standard_secret(secret: str) -> bytes:
     trimmed = secret.strip()
     if trimmed.startswith("whsec_"):
         raw = trimmed[6:]
-        padded = raw + "=" * (-len(raw) % 4)
-        try:
-            decoded = base64.b64decode(padded)
-            if decoded:
-                return decoded
-        except Exception:
-            pass
+        if raw:
+            if len(raw) % 4 == 0:
+                try:
+                    decoded = base64.b64decode(raw.encode("ascii"), validate=True)
+                    if decoded and base64.b64encode(decoded).decode("ascii") == raw:
+                        return decoded
+                except Exception:
+                    pass
+            if "=" not in raw and len(raw) % 4 != 1:
+                padded = (raw + "=" * (-len(raw) % 4)).encode("ascii", errors="strict") if raw.isascii() else None
+                if padded is not None:
+                    try:
+                        decoded = base64.b64decode(padded, validate=True)
+                        if decoded and base64.b64encode(decoded).decode("ascii").rstrip("=") == raw:
+                            return decoded
+                    except Exception:
+                        pass
+                    try:
+                        decoded = base64.b64decode(padded, altchars=b"-_", validate=True)
+                        if decoded and base64.urlsafe_b64encode(decoded).decode("ascii").rstrip("=") == raw:
+                            return decoded
+                    except Exception:
+                        pass
     return trimmed.encode("utf-8")
 
 
@@ -453,7 +469,11 @@ class _HttpTransport:
     def _build_url(self, path: str, params: Optional[Dict[str, Any]] = None) -> str:
         url = f"{self.base_url}{path}"
         if params:
-            clean = {k: str(v) for k, v in params.items() if v is not None}
+            clean = {
+                k: ("true" if v else "false") if isinstance(v, bool) else str(v)
+                for k, v in params.items()
+                if v is not None
+            }
             if clean:
                 url = f"{url}?{urlencode(clean)}"
         return url
@@ -470,6 +490,25 @@ class _HttpTransport:
             hdrs["Content-Type"] = "application/json"
         return hdrs
 
+    def _parse_http_error(self, err: HTTPError, default_code: Optional[str] = None) -> PahVentureApiError:
+        raw = err.read().decode("utf-8", errors="replace")
+        parsed: Any = None
+        try:
+            parsed = json.loads(raw) if raw else {}
+        except Exception:
+            parsed = raw
+        hdr_req_id = err.headers.get("x-request-id") if err.headers else None
+        fallback_code = default_code or f"http_{err.code}"
+        if isinstance(parsed, dict):
+            msg = str(parsed.get("message") or parsed.get("error") or f"HTTP {err.code}")
+            code = str(parsed.get("error") or fallback_code)
+            req_id = parsed.get("request_id") or hdr_req_id
+        else:
+            msg = str(parsed or f"HTTP {err.code}")
+            code = fallback_code
+            req_id = hdr_req_id
+        return PahVentureApiError(msg, err.code, code, req_id, parsed)
+
     def request(
         self,
         method: str,
@@ -485,21 +524,7 @@ class _HttpTransport:
                 raw = resp.read().decode("utf-8")
                 return json.loads(raw) if raw else {}
         except HTTPError as err:
-            raw = err.read().decode("utf-8", errors="replace")
-            parsed: Any = None
-            try:
-                parsed = json.loads(raw) if raw else {}
-            except Exception:
-                parsed = raw
-            if isinstance(parsed, dict):
-                msg = str(parsed.get("message") or parsed.get("error") or f"HTTP {err.code}")
-                code = str(parsed.get("error") or f"http_{err.code}")
-                req_id = parsed.get("request_id") or err.headers.get("x-request-id")
-            else:
-                msg = str(parsed or f"HTTP {err.code}")
-                code = f"http_{err.code}"
-                req_id = err.headers.get("x-request-id") if err.headers else None
-            raise PahVentureApiError(msg, err.code, code, req_id, parsed) from None
+            raise self._parse_http_error(err) from None
         except URLError as err:
             raise PahVentureApiError(f"Network error: {err.reason}", 0, "network_error") from None
 
@@ -512,26 +537,29 @@ class _HttpTransport:
         url = self._build_url(path, params)
         hdrs = self._build_headers(False)
         hdrs["Accept"] = "*/*"
+        if not any(k.lower() == "user-agent" for k in hdrs):
+            hdrs["User-Agent"] = "pahventure-messaging-python/${ir.version}"
         req = Request(url, headers=hdrs, method=method)
         try:
             with urlopen(req, timeout=self.timeout) as resp:
                 return resp.read()
         except HTTPError as err:
-            raw = err.read().decode("utf-8", errors="replace")
-            raise PahVentureApiError(raw or f"HTTP {err.code}", err.code, f"http_{err.code}") from None
+            raise self._parse_http_error(err) from None
+        except URLError as err:
+            raise PahVentureApiError(f"Network error: {err.reason}", 0, "network_error") from None
 
     def upload_raw(self, url: str, method: str, data: bytes, headers: Dict[str, str]) -> None:
-        req = Request(url, data=data, headers=headers, method=method)
+        hdrs = dict(headers)
+        if not any(k.lower() == "user-agent" for k in hdrs):
+            hdrs["User-Agent"] = "pahventure-messaging-python/${ir.version}"
+        req = Request(url, data=data, headers=hdrs, method=method)
         try:
             with urlopen(req, timeout=self.timeout) as resp:
                 resp.read()
         except HTTPError as err:
-            raw = err.read().decode("utf-8", errors="replace")
-            raise PahVentureApiError(
-                f"Media upload failed (HTTP {err.code}): {raw}",
-                err.code,
-                "media_upload_failed",
-            ) from None
+            raise self._parse_http_error(err, default_code="media_upload_failed") from None
+        except URLError as err:
+            raise PahVentureApiError(f"Network error: {err.reason}", 0, "network_error") from None
 
 
 ${resourceClasses}
@@ -604,6 +632,8 @@ import json
 import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from unittest.mock import patch
+from urllib.error import URLError
 
 from pahventure_messaging import (
     PahVentureApiError,
@@ -684,6 +714,7 @@ class PahVentureClientTests(unittest.TestCase):
             def do_PUT(self):
                 length = int(self.headers.get("Content-Length", "0"))
                 uploaded["bytes"] = self.rfile.read(length)
+                uploaded["user_agent"] = self.headers.get("User-Agent")
                 self.send_response(200)
                 self.end_headers()
 
@@ -695,6 +726,7 @@ class PahVentureClientTests(unittest.TestCase):
             res = client.media.upload_file(b"RIFFwebp", "sticker.webp", "image/webp", "sticker")
             self.assertEqual(res["file_id"], "fil_py1")
             self.assertEqual(uploaded["bytes"], b"RIFFwebp")
+            self.assertTrue((uploaded.get("user_agent") or "").startswith("pahventure-messaging-python/"))
 
     def test_api_error_raised(self):
         class Handler(BaseHTTPRequestHandler):
@@ -753,6 +785,30 @@ class PahVentureClientTests(unittest.TestCase):
             )
         )
 
+        url_safe_key = bytes([0xFB, 0xFF, 0xBF, 0xFE, 0x3E, 0x7F, 0x01, 0x02, 0x03, 0x04])
+        url_safe_secret = "whsec" + "_" + base64.urlsafe_b64encode(url_safe_key).decode().rstrip("=")
+        std_nopad_secret = "whsec" + "_" + base64.b64encode(url_safe_key).decode().rstrip("=")
+        url_b64 = base64.b64encode(
+            hmac.new(url_safe_key, f"dlv_2.{now}.{payload}".encode(), hashlib.sha256).digest()
+        ).decode()
+        url_hdrs = {"webhook-id": "dlv_2", "webhook-timestamp": str(now), "webhook-signature": f"v1,{url_b64}"}
+        self.assertTrue(verify_webhook_signature(payload, url_hdrs, url_safe_secret, "standard_webhooks", now_seconds=now))
+        self.assertTrue(verify_webhook_signature(payload, url_hdrs, std_nopad_secret, "standard_webhooks", now_seconds=now))
+
+        invalid_secret = "whsec" + "_" + "not!valid-base64"
+        raw_b64 = base64.b64encode(
+            hmac.new(invalid_secret.encode(), f"dlv_3.{now}.{payload}".encode(), hashlib.sha256).digest()
+        ).decode()
+        self.assertTrue(
+            verify_webhook_signature(
+                payload,
+                {"webhook-id": "dlv_3", "webhook-timestamp": str(now), "webhook-signature": f"v1,{raw_b64}"},
+                invalid_secret,
+                "standard_webhooks",
+                now_seconds=now,
+            )
+        )
+
         gh_hex = hmac.new(secret.encode(), payload.encode(), hashlib.sha256).hexdigest()
         self.assertTrue(
             verify_webhook_signature(payload, {"X-Hub-Signature-256": f"sha256={gh_hex}"}, secret, "github")
@@ -760,6 +816,41 @@ class PahVentureClientTests(unittest.TestCase):
         self.assertTrue(
             verify_webhook_signature(payload, {"Authorization": "Bearer tok_123"}, "tok_123", "bearer")
         )
+
+    def test_bool_query_and_binary_errors_and_urlerror(self):
+        client = PahVentureClient(api_key="pvm_py_key", base_url="http://127.0.0.1:9")
+        built = client._transport._build_url("/v1/items", {"active": True, "archived": False, "limit": 10})
+        self.assertIn("active=true", built)
+        self.assertIn("archived=false", built)
+        self.assertIn("limit=10", built)
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                payload = json.dumps({"error": "not_found", "message": "Missing file", "request_id": "req_bin"}).encode()
+                self.send_response(404)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(payload)
+
+            def log_message(self, *_):
+                pass
+
+        with _MockServer(Handler) as srv:
+            c = PahVentureClient(api_key="pvm_py_key", base_url=srv.base_url)
+            with self.assertRaises(PahVentureApiError) as ctx:
+                c.media.download("fil_missing")
+            self.assertEqual(ctx.exception.status, 404)
+            self.assertEqual(ctx.exception.code, "not_found")
+            self.assertEqual(ctx.exception.message, "Missing file")
+            self.assertEqual(ctx.exception.request_id, "req_bin")
+
+        with patch("pahventure_messaging.client.urlopen", side_effect=URLError("offline")):
+            with self.assertRaises(PahVentureApiError) as b_ctx:
+                client.media.download("fil_1")
+            self.assertEqual(b_ctx.exception.code, "network_error")
+            with self.assertRaises(PahVentureApiError) as u_ctx:
+                client._transport.upload_raw("http://127.0.0.1:9/put", "PUT", b"abc", {})
+            self.assertEqual(u_ctx.exception.code, "network_error")
 
 
 if __name__ == "__main__":

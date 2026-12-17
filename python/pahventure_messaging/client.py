@@ -88,7 +88,11 @@ class _HttpTransport:
     def _build_url(self, path: str, params: Optional[Dict[str, Any]] = None) -> str:
         url = f"{self.base_url}{path}"
         if params:
-            clean = {k: str(v) for k, v in params.items() if v is not None}
+            clean = {
+                k: ("true" if v else "false") if isinstance(v, bool) else str(v)
+                for k, v in params.items()
+                if v is not None
+            }
             if clean:
                 url = f"{url}?{urlencode(clean)}"
         return url
@@ -105,6 +109,25 @@ class _HttpTransport:
             hdrs["Content-Type"] = "application/json"
         return hdrs
 
+    def _parse_http_error(self, err: HTTPError, default_code: Optional[str] = None) -> PahVentureApiError:
+        raw = err.read().decode("utf-8", errors="replace")
+        parsed: Any = None
+        try:
+            parsed = json.loads(raw) if raw else {}
+        except Exception:
+            parsed = raw
+        hdr_req_id = err.headers.get("x-request-id") if err.headers else None
+        fallback_code = default_code or f"http_{err.code}"
+        if isinstance(parsed, dict):
+            msg = str(parsed.get("message") or parsed.get("error") or f"HTTP {err.code}")
+            code = str(parsed.get("error") or fallback_code)
+            req_id = parsed.get("request_id") or hdr_req_id
+        else:
+            msg = str(parsed or f"HTTP {err.code}")
+            code = fallback_code
+            req_id = hdr_req_id
+        return PahVentureApiError(msg, err.code, code, req_id, parsed)
+
     def request(
         self,
         method: str,
@@ -120,21 +143,7 @@ class _HttpTransport:
                 raw = resp.read().decode("utf-8")
                 return json.loads(raw) if raw else {}
         except HTTPError as err:
-            raw = err.read().decode("utf-8", errors="replace")
-            parsed: Any = None
-            try:
-                parsed = json.loads(raw) if raw else {}
-            except Exception:
-                parsed = raw
-            if isinstance(parsed, dict):
-                msg = str(parsed.get("message") or parsed.get("error") or f"HTTP {err.code}")
-                code = str(parsed.get("error") or f"http_{err.code}")
-                req_id = parsed.get("request_id") or err.headers.get("x-request-id")
-            else:
-                msg = str(parsed or f"HTTP {err.code}")
-                code = f"http_{err.code}"
-                req_id = err.headers.get("x-request-id") if err.headers else None
-            raise PahVentureApiError(msg, err.code, code, req_id, parsed) from None
+            raise self._parse_http_error(err) from None
         except URLError as err:
             raise PahVentureApiError(f"Network error: {err.reason}", 0, "network_error") from None
 
@@ -147,26 +156,29 @@ class _HttpTransport:
         url = self._build_url(path, params)
         hdrs = self._build_headers(False)
         hdrs["Accept"] = "*/*"
+        if not any(k.lower() == "user-agent" for k in hdrs):
+            hdrs["User-Agent"] = "pahventure-messaging-python/0.1.0"
         req = Request(url, headers=hdrs, method=method)
         try:
             with urlopen(req, timeout=self.timeout) as resp:
                 return resp.read()
         except HTTPError as err:
-            raw = err.read().decode("utf-8", errors="replace")
-            raise PahVentureApiError(raw or f"HTTP {err.code}", err.code, f"http_{err.code}") from None
+            raise self._parse_http_error(err) from None
+        except URLError as err:
+            raise PahVentureApiError(f"Network error: {err.reason}", 0, "network_error") from None
 
     def upload_raw(self, url: str, method: str, data: bytes, headers: Dict[str, str]) -> None:
-        req = Request(url, data=data, headers=headers, method=method)
+        hdrs = dict(headers)
+        if not any(k.lower() == "user-agent" for k in hdrs):
+            hdrs["User-Agent"] = "pahventure-messaging-python/0.1.0"
+        req = Request(url, data=data, headers=hdrs, method=method)
         try:
             with urlopen(req, timeout=self.timeout) as resp:
                 resp.read()
         except HTTPError as err:
-            raw = err.read().decode("utf-8", errors="replace")
-            raise PahVentureApiError(
-                f"Media upload failed (HTTP {err.code}): {raw}",
-                err.code,
-                "media_upload_failed",
-            ) from None
+            raise self._parse_http_error(err, default_code="media_upload_failed") from None
+        except URLError as err:
+            raise PahVentureApiError(f"Network error: {err.reason}", 0, "network_error") from None
 
 
 class LinesResource:

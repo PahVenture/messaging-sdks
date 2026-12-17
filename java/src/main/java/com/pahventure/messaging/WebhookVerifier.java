@@ -118,10 +118,31 @@ public final class WebhookVerifier {
     private static byte[] decodeStandardSecret(String secret) {
         String trimmed = secret.trim();
         if (trimmed.startsWith("whsec_")) {
-            try {
-                byte[] decoded = Base64.getDecoder().decode(trimmed.substring(6));
-                if (decoded.length > 0) return decoded;
-            } catch (IllegalArgumentException ignored) {}
+            String raw = trimmed.substring(6);
+            if (!raw.isEmpty()) {
+                if (raw.length() % 4 == 0) {
+                    try {
+                        byte[] decoded = Base64.getDecoder().decode(raw);
+                        if (decoded.length > 0 && Base64.getEncoder().encodeToString(decoded).equals(raw)) {
+                            return decoded;
+                        }
+                    } catch (IllegalArgumentException ignored) {}
+                }
+                if (raw.indexOf('=') < 0 && raw.length() % 4 != 1) {
+                    try {
+                        byte[] decoded = Base64.getDecoder().decode(raw);
+                        if (decoded.length > 0 && Base64.getEncoder().withoutPadding().encodeToString(decoded).equals(raw)) {
+                            return decoded;
+                        }
+                    } catch (IllegalArgumentException ignored) {}
+                    try {
+                        byte[] decoded = Base64.getUrlDecoder().decode(raw);
+                        if (decoded.length > 0 && Base64.getUrlEncoder().withoutPadding().encodeToString(decoded).equals(raw)) {
+                            return decoded;
+                        }
+                    } catch (IllegalArgumentException ignored) {}
+                }
+            }
         }
         return trimmed.getBytes(StandardCharsets.UTF_8);
     }

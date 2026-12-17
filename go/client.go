@@ -12,6 +12,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"reflect"
 	"strconv"
 	"strings"
 	"time"
@@ -50,9 +51,17 @@ func WithHTTPClient(hc *http.Client) ClientOption {
 	}
 }
 
-// WithTimeout configures the default HTTP client timeout.
+// WithTimeout configures the default HTTP client timeout without mutating a caller-supplied *http.Client.
 func WithTimeout(d time.Duration) ClientOption {
-	return func(c *Client) { c.httpClient.Timeout = d }
+	return func(c *Client) {
+		if c.httpClient == nil {
+			c.httpClient = &http.Client{Timeout: d}
+			return
+		}
+		cloned := *c.httpClient
+		cloned.Timeout = d
+		c.httpClient = &cloned
+	}
 }
 
 // Client is the official Go client for Pah Venture Messaging.
@@ -106,10 +115,23 @@ func (c *Client) buildURL(path string, query url.Values) string {
 	return full
 }
 
+func isNilBody(body any) bool {
+	if body == nil {
+		return true
+	}
+	v := reflect.ValueOf(body)
+	switch v.Kind() {
+	case reflect.Ptr, reflect.Interface, reflect.Map, reflect.Slice:
+		return v.IsNil()
+	default:
+		return false
+	}
+}
+
 func (c *Client) doJSON(ctx context.Context, method, path string, query url.Values, body any, out any) error {
 	var bodyReader io.Reader
 	hasBody := false
-	if body != nil {
+	if !isNilBody(body) {
 		b, err := json.Marshal(body)
 		if err != nil {
 			return err

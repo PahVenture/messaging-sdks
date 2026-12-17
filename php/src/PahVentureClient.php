@@ -72,7 +72,7 @@ final class PahVentureClient
     {
         $url = $this->buildUrl($path, $query);
         $headers = $this->buildHeaders($body !== null, false);
-        $rawBody = $body !== null ? json_encode($body, JSON_THROW_ON_ERROR) : null;
+        $rawBody = $body !== null ? json_encode($body === [] ? (object) [] : $body, JSON_THROW_ON_ERROR) : null;
         $resp = $this->sendRaw($method, $url, $headers, $rawBody);
         if ($resp['status'] < 200 || $resp['status'] >= 300) {
             throw $this->buildApiException($resp['status'], $resp['body'], $resp['headers'] ?? []);
@@ -81,6 +81,15 @@ final class PahVentureClient
             return [];
         }
         $decoded = json_decode($resp['body'], true);
+        if (json_last_error() !== JSON_ERROR_NONE) {
+            throw new ApiException(
+                'Failed to parse JSON response: ' . json_last_error_msg(),
+                $resp['status'],
+                'parse_error',
+                $resp['headers']['x-request-id'] ?? null,
+                $resp['body'],
+            );
+        }
         return is_array($decoded) ? $decoded : ['value' => $decoded];
     }
 
@@ -132,6 +141,11 @@ final class PahVentureClient
             $this->defaultHeaders,
         );
         if ($this->apiKey !== null && $this->apiKey !== '') {
+            foreach (array_keys($headers) as $k) {
+                if (strtolower((string) $k) === 'authorization') {
+                    unset($headers[$k]);
+                }
+            }
             $headers['Authorization'] = 'Bearer ' . $this->apiKey;
         }
         if ($hasJsonBody) {

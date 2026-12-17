@@ -1,5 +1,4 @@
 // Code generated from OpenAPI 3.1 specification by scripts/sdks/generate-sdks.mjs. DO NOT EDIT.
-import { createHash } from 'node:crypto';
 import type {
   ClientOptions,
   RequestOptions,
@@ -65,6 +64,13 @@ import type {
 import { verifyWebhookSignature, type VerifyWebhookOptions } from './webhooks.js';
 
 export const DEFAULT_BASE_URL = "https://messaging.pahventure.com";
+
+async function sha256Hex(bytes: Uint8Array): Promise<string> {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', copy);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
 
 export class PahVentureApiError extends Error {
   public readonly status: number;
@@ -150,6 +156,29 @@ class HttpTransport {
     return headers;
   }
 
+  private buildApiError(res: Response, text: string, defaultCode?: string): PahVentureApiError {
+    let parsed: unknown = undefined;
+    if (text) {
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        parsed = text;
+      }
+    }
+    const errObj = typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : {};
+    const message =
+      (typeof errObj.message === 'string' && errObj.message) ||
+      (typeof errObj.error === 'string' && errObj.error) ||
+      (typeof parsed === 'string' && parsed) ||
+      `HTTP ${res.status}${res.statusText ? ` ${res.statusText}` : ''}`;
+    const code = (typeof errObj.error === 'string' && errObj.error) || defaultCode || `http_${res.status}`;
+    const requestId =
+      (typeof errObj.request_id === 'string' ? errObj.request_id : undefined) ??
+      res.headers.get('x-request-id') ??
+      undefined;
+    return new PahVentureApiError(message, res.status, code, requestId, parsed);
+  }
+
   async request<T>(req: InternalRequest): Promise<T> {
     const url = this.buildUrl(req.path, req.query);
     const hasBody = req.body !== undefined;
@@ -162,6 +191,9 @@ class HttpTransport {
         signal,
       });
       const text = await res.text();
+      if (!res.ok) {
+        throw this.buildApiError(res, text);
+      }
       let parsed: unknown = undefined;
       if (text) {
         try {
@@ -169,19 +201,6 @@ class HttpTransport {
         } catch {
           parsed = text;
         }
-      }
-      if (!res.ok) {
-        const errObj = typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : {};
-        const message =
-          (typeof errObj.message === 'string' && errObj.message) ||
-          (typeof errObj.error === 'string' && errObj.error) ||
-          `HTTP ${res.status} ${res.statusText}`;
-        const code = (typeof errObj.error === 'string' && errObj.error) || `http_${res.status}`;
-        const requestId =
-          (typeof errObj.request_id === 'string' ? errObj.request_id : undefined) ??
-          res.headers.get('x-request-id') ??
-          undefined;
-        throw new PahVentureApiError(message, res.status, code, requestId, parsed);
       }
       return (parsed ?? {}) as T;
     } finally {
@@ -198,7 +217,7 @@ class HttpTransport {
       const res = await this.fetchImpl(url, { method: req.method, headers, signal });
       if (!res.ok) {
         const text = await res.text().catch(() => '');
-        throw new PahVentureApiError(text || `HTTP ${res.status}`, res.status, `http_${res.status}`);
+        throw this.buildApiError(res, text);
       }
       return new Uint8Array(await res.arrayBuffer());
     } finally {
@@ -215,19 +234,17 @@ class HttpTransport {
   ): Promise<void> {
     const { signal, cleanup } = this.buildSignal(options?.signal);
     try {
+      const body = new Uint8Array(bytes.byteLength);
+      body.set(bytes);
       const res = await this.fetchImpl(url, {
         method,
         headers,
-        body: Buffer.from(bytes),
+        body,
         signal,
       });
       if (!res.ok) {
         const text = await res.text().catch(() => '');
-        throw new PahVentureApiError(
-          `Media upload failed (HTTP ${res.status}): ${text}`,
-          res.status,
-          'media_upload_failed',
-        );
+        throw this.buildApiError(res, text, 'media_upload_failed');
       }
     } finally {
       cleanup();
@@ -589,7 +606,7 @@ export class MediaResource {
     input: UploadFileInput,
     options?: RequestOptions,
   ): Promise<FinalizedMediaResponse> {
-    const sha256 = createHash('sha256').update(bytes).digest('hex');
+    const sha256 = await sha256Hex(bytes);
     const prepared = await this.prepareUpload(
       {
         file_name: input.fileName,

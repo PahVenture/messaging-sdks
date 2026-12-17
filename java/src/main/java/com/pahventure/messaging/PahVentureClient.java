@@ -14,12 +14,17 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Duration;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 public class PahVentureClient {
     public static final String DEFAULT_BASE_URL = "https://messaging.pahventure.com";
+    private static final Set<String> RESTRICTED_UPLOAD_HEADERS = Set.of(
+            "content-length", "host", "connection", "date", "expect", "upgrade");
 
     private final String apiKey;
     private final String baseUrl;
@@ -150,7 +155,11 @@ public class PahVentureClient {
     <T> T request(String method, String path, Map<String, String> query, Object body, Class<T> responseClass) {
         String raw = executeJson(method, path, query, body);
         try {
-            return raw.isBlank() ? mapper.readValue("{}", responseClass) : mapper.readValue(raw, responseClass);
+            if (raw == null || raw.isBlank()) {
+                boolean isList = Collection.class.isAssignableFrom(responseClass) || responseClass.isArray();
+                return mapper.readValue(isList ? "[]" : "{}", responseClass);
+            }
+            return mapper.readValue(raw, responseClass);
         } catch (IOException e) {
             throw new ApiException("Failed to parse JSON response: " + e.getMessage(), 500, "parse_error", null, raw);
         }
@@ -159,7 +168,12 @@ public class PahVentureClient {
     <T> T requestType(String method, String path, Map<String, String> query, Object body, TypeReference<T> ref) {
         String raw = executeJson(method, path, query, body);
         try {
-            return raw.isBlank() ? mapper.readValue("{}", ref) : mapper.readValue(raw, ref);
+            if (raw == null || raw.isBlank()) {
+                var javaType = mapper.constructType(ref);
+                boolean isList = javaType.isCollectionLikeType() || javaType.isArrayType();
+                return mapper.readValue(isList ? "[]" : "{}", ref);
+            }
+            return mapper.readValue(raw, ref);
         } catch (IOException e) {
             throw new ApiException("Failed to parse JSON response: " + e.getMessage(), 500, "parse_error", null, raw);
         }
@@ -170,12 +184,16 @@ public class PahVentureClient {
             HttpResponse<String> resp = httpClient.send(
                     buildRequest(method, path, query, body, false),
                     HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            String respBody = resp.body();
             if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
-                throw parseError(resp.statusCode(), resp.headers().firstValue("x-request-id").orElse(null), resp.body());
+                throw parseError(resp.statusCode(), resp.headers().firstValue("x-request-id").orElse(null), respBody);
             }
-            return resp.body();
+            return respBody != null ? respBody : "";
         } catch (ApiException e) {
             throw e;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new ApiException("HTTP request interrupted", 0, "network_error", null, null);
         } catch (Exception e) {
             throw new ApiException("HTTP request failed: " + e.getMessage(), 0, "network_error", null, null);
         }
@@ -186,13 +204,17 @@ public class PahVentureClient {
             HttpResponse<byte[]> resp = httpClient.send(
                     buildRequest(method, path, query, null, true),
                     HttpResponse.BodyHandlers.ofByteArray());
+            byte[] respBody = resp.body();
             if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
                 throw parseError(resp.statusCode(), resp.headers().firstValue("x-request-id").orElse(null),
-                        new String(resp.body(), StandardCharsets.UTF_8));
+                        respBody == null ? "" : new String(respBody, StandardCharsets.UTF_8));
             }
-            return resp.body();
+            return respBody != null ? respBody : new byte[0];
         } catch (ApiException e) {
             throw e;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new ApiException("Binary request interrupted", 0, "network_error", null, null);
         } catch (Exception e) {
             throw new ApiException("Binary request failed: " + e.getMessage(), 0, "network_error", null, null);
         }
@@ -204,8 +226,12 @@ public class PahVentureClient {
                     .uri(URI.create(targetUrl))
                     .timeout(timeout)
                     .method(method, HttpRequest.BodyPublishers.ofByteArray(bytes));
-            for (Map.Entry<String, String> e : headers.entrySet()) {
-                rb.header(e.getKey(), e.getValue());
+            if (headers != null) {
+                for (Map.Entry<String, String> e : headers.entrySet()) {
+                    if (e.getKey() == null || e.getValue() == null) continue;
+                    if (RESTRICTED_UPLOAD_HEADERS.contains(e.getKey().toLowerCase(Locale.ROOT))) continue;
+                    rb.header(e.getKey(), e.getValue());
+                }
             }
             HttpResponse<String> resp = httpClient.send(rb.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
@@ -213,6 +239,9 @@ public class PahVentureClient {
             }
         } catch (ApiException e) {
             throw e;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new ApiException("Media upload interrupted", 0, "media_upload_failed", null, null);
         } catch (Exception e) {
             throw new ApiException("Media upload failed: " + e.getMessage(), 0, "media_upload_failed", null, null);
         }
@@ -407,7 +436,13 @@ public class PahVentureClient {
         }
         public FinalizedMediaResponse uploadFile(
                 byte[] bytes, String fileName, String mimeType, String kind, String phoneNumberId) {
+            return uploadFile(bytes, fileName, mimeType, kind, phoneNumberId, "auto");
+        }
+
+        public FinalizedMediaResponse uploadFile(
+                byte[] bytes, String fileName, String mimeType, String kind, String phoneNumberId, String uploadTarget) {
             String sha256Hex = PahVentureClient.sha256Hex(bytes);
+            String target = (uploadTarget == null || uploadTarget.isBlank()) ? "auto" : uploadTarget;
             PrepareMediaUploadRequest req = new PrepareMediaUploadRequest()
                     .setFileName(fileName)
                     .setMimeType(mimeType)
@@ -415,7 +450,7 @@ public class PahVentureClient {
                     .setKind(kind)
                     .setPhoneNumberId(phoneNumberId)
                     .setSha256(sha256Hex)
-                    .setUploadTarget("auto");
+                    .setUploadTarget(target);
             PrepareMediaUploadResponse prepared = prepareUpload(req);
             if (prepared.getUploadUrl() == null || prepared.getUploadId() == null) {
                 throw new ApiException("Missing upload_url or upload_id", 500, "invalid_upload_session", null, null);
@@ -527,6 +562,17 @@ public class PahVentureClient {
         }
         public boolean verifySignature(byte[] payload, Map<String, String> headers, String secret, String format) {
             return WebhookVerifier.verify(payload, headers, secret, format);
+        }
+
+        public boolean verifySignature(
+                byte[] payload,
+                Map<String, String> headers,
+                String secret,
+                String format,
+                String signatureHeader,
+                long toleranceSeconds,
+                long nowSeconds) {
+            return WebhookVerifier.verify(payload, headers, secret, format, signatureHeader, toleranceSeconds, nowSeconds);
         }
     }
 

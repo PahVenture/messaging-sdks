@@ -135,8 +135,21 @@ function decodeStandardSecret(secret: string): Buffer {
   const trimmed = secret.trim();
   if (trimmed.startsWith('whsec_')) {
     const raw = trimmed.slice(6);
-    const decoded = Buffer.from(raw, 'base64');
-    if (decoded.length > 0) return decoded;
+    if (raw.length > 0) {
+      if (raw.length % 4 === 0 && /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(raw)) {
+        const decoded = Buffer.from(raw, 'base64');
+        if (decoded.length > 0 && decoded.toString('base64') === raw) return decoded;
+      }
+      if (raw.length % 4 !== 1 && /^[A-Za-z0-9+/]+$/.test(raw)) {
+        const padded = raw + '='.repeat((4 - (raw.length % 4)) % 4);
+        const decoded = Buffer.from(padded, 'base64');
+        if (decoded.length > 0 && decoded.toString('base64').replace(/=+$/, '') === raw) return decoded;
+      }
+      if (raw.length % 4 !== 1 && /^[A-Za-z0-9_-]+$/.test(raw)) {
+        const decoded = Buffer.from(raw, 'base64url');
+        if (decoded.length > 0 && decoded.toString('base64url') === raw) return decoded;
+      }
+    }
   }
   return Buffer.from(trimmed, 'utf8');
 }
@@ -380,7 +393,7 @@ function renderExtraResourceMethods(tag) {
     input: UploadFileInput,
     options?: RequestOptions,
   ): Promise<FinalizedMediaResponse> {
-    const sha256 = createHash('sha256').update(bytes).digest('hex');
+    const sha256 = await sha256Hex(bytes);
     const prepared = await this.prepareUpload(
       {
         file_name: input.fileName,
@@ -442,7 +455,6 @@ ${methods}${extras}
     .join('\n');
 
   return `// Code generated from OpenAPI 3.1 specification by scripts/sdks/generate-sdks.mjs. DO NOT EDIT.
-import { createHash } from 'node:crypto';
 import type {
   ClientOptions,
   RequestOptions,
@@ -452,6 +464,13 @@ import type {
 import { verifyWebhookSignature, type VerifyWebhookOptions } from './webhooks.js';
 
 export const DEFAULT_BASE_URL = ${JSON.stringify(ir.baseUrl)};
+
+async function sha256Hex(bytes: Uint8Array): Promise<string> {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', copy);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
 
 export class PahVentureApiError extends Error {
   public readonly status: number;
@@ -537,6 +556,29 @@ class HttpTransport {
     return headers;
   }
 
+  private buildApiError(res: Response, text: string, defaultCode?: string): PahVentureApiError {
+    let parsed: unknown = undefined;
+    if (text) {
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        parsed = text;
+      }
+    }
+    const errObj = typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : {};
+    const message =
+      (typeof errObj.message === 'string' && errObj.message) ||
+      (typeof errObj.error === 'string' && errObj.error) ||
+      (typeof parsed === 'string' && parsed) ||
+      \`HTTP \${res.status}\${res.statusText ? \` \${res.statusText}\` : ''}\`;
+    const code = (typeof errObj.error === 'string' && errObj.error) || defaultCode || \`http_\${res.status}\`;
+    const requestId =
+      (typeof errObj.request_id === 'string' ? errObj.request_id : undefined) ??
+      res.headers.get('x-request-id') ??
+      undefined;
+    return new PahVentureApiError(message, res.status, code, requestId, parsed);
+  }
+
   async request<T>(req: InternalRequest): Promise<T> {
     const url = this.buildUrl(req.path, req.query);
     const hasBody = req.body !== undefined;
@@ -549,6 +591,9 @@ class HttpTransport {
         signal,
       });
       const text = await res.text();
+      if (!res.ok) {
+        throw this.buildApiError(res, text);
+      }
       let parsed: unknown = undefined;
       if (text) {
         try {
@@ -556,19 +601,6 @@ class HttpTransport {
         } catch {
           parsed = text;
         }
-      }
-      if (!res.ok) {
-        const errObj = typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : {};
-        const message =
-          (typeof errObj.message === 'string' && errObj.message) ||
-          (typeof errObj.error === 'string' && errObj.error) ||
-          \`HTTP \${res.status} \${res.statusText}\`;
-        const code = (typeof errObj.error === 'string' && errObj.error) || \`http_\${res.status}\`;
-        const requestId =
-          (typeof errObj.request_id === 'string' ? errObj.request_id : undefined) ??
-          res.headers.get('x-request-id') ??
-          undefined;
-        throw new PahVentureApiError(message, res.status, code, requestId, parsed);
       }
       return (parsed ?? {}) as T;
     } finally {
@@ -585,7 +617,7 @@ class HttpTransport {
       const res = await this.fetchImpl(url, { method: req.method, headers, signal });
       if (!res.ok) {
         const text = await res.text().catch(() => '');
-        throw new PahVentureApiError(text || \`HTTP \${res.status}\`, res.status, \`http_\${res.status}\`);
+        throw this.buildApiError(res, text);
       }
       return new Uint8Array(await res.arrayBuffer());
     } finally {
@@ -602,19 +634,17 @@ class HttpTransport {
   ): Promise<void> {
     const { signal, cleanup } = this.buildSignal(options?.signal);
     try {
+      const body = new Uint8Array(bytes.byteLength);
+      body.set(bytes);
       const res = await this.fetchImpl(url, {
         method,
         headers,
-        body: Buffer.from(bytes),
+        body,
         signal,
       });
       if (!res.ok) {
         const text = await res.text().catch(() => '');
-        throw new PahVentureApiError(
-          \`Media upload failed (HTTP \${res.status}): \${text}\`,
-          res.status,
-          'media_upload_failed',
-        );
+        throw this.buildApiError(res, text, 'media_upload_failed');
       }
     } finally {
       cleanup();
@@ -709,7 +739,7 @@ function renderTest() {
   return `import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { createHmac } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import { PahVentureMessagingClient, PahVentureApiError, verifyWebhookSignature } from '../dist/index.js';
 
 function startMockServer(handler) {
@@ -755,12 +785,14 @@ test('sends authenticated text message and parses typed response', async () => {
 
 test('3-step media.uploadFile prepares, uploads bytes, and finalizes', async () => {
   let uploadedBytes = Buffer.alloc(0);
+  let preparedSha256 = '';
   const { server, baseUrl } = await startMockServer((req, res) => {
     const chunks = [];
     req.on('data', (c) => chunks.push(c));
     req.on('end', () => {
       const body = Buffer.concat(chunks);
       if (req.method === 'POST' && req.url === '/v1/media/uploads/prepare') {
+        preparedSha256 = JSON.parse(body.toString('utf8')).sha256;
         res.writeHead(201, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({
           upload_id: 'upl_01',
@@ -802,6 +834,7 @@ test('3-step media.uploadFile prepares, uploads bytes, and finalizes', async () 
     });
     assert.equal(res.file_id, 'fil_01');
     assert.equal(uploadedBytes.length, 8);
+    assert.equal(preparedSha256, createHash('sha256').update(bytes).digest('hex'));
   } finally {
     server.close();
   }
@@ -817,6 +850,22 @@ test('throws PahVentureApiError on non-2xx responses', async () => {
     await assert.rejects(
       () => client.lines.list(),
       (err) => err instanceof PahVentureApiError && err.status === 401 && err.code === 'unauthorized' && err.requestId === 'req_99',
+    );
+  } finally {
+    server.close();
+  }
+});
+
+test('requestBinary parses JSON error payload', async () => {
+  const { server, baseUrl } = await startMockServer((_req, res) => {
+    res.writeHead(404, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'not_found', message: 'File missing', request_id: 'req_bin_ts' }));
+  });
+  try {
+    const client = new PahVentureMessagingClient({ apiKey: 'pvm_test', baseUrl });
+    await assert.rejects(
+      () => client.media.download('fil_missing'),
+      (err) => err instanceof PahVentureApiError && err.status === 404 && err.code === 'not_found' && err.message === 'File missing' && err.requestId === 'req_bin_ts',
     );
   } finally {
     server.close();
@@ -881,6 +930,41 @@ test('verifies all 5 webhook signature formats', () => {
       nowSeconds: now,
     }),
     true,
+  );
+
+  // 3b. standard_webhooks URL-safe unpadded, standard unpadded, and invalid UTF-8 fallback
+  const urlSafeKey = Buffer.from([0xfb, 0xff, 0xbf, 0xfe, 0x3e, 0x7f, 0x01, 0x02, 0x03, 0x04]);
+  const urlSafeSecret = 'whsec' + '_' + urlSafeKey.toString('base64url');
+  const stdNoPadSecret = 'whsec' + '_' + urlSafeKey.toString('base64').replace(/=+$/, '');
+  const urlB64 = createHmac('sha256', urlSafeKey).update(\`dlv_2.\${now}.\${payload}\`).digest('base64');
+  const urlHeaders = { 'webhook-id': 'dlv_2', 'webhook-timestamp': String(now), 'webhook-signature': \`v1,\${urlB64}\` };
+  assert.equal(verifyWebhookSignature({ payload, headers: urlHeaders, secret: urlSafeSecret, format: 'standard_webhooks', nowSeconds: now }), true);
+  assert.equal(verifyWebhookSignature({ payload, headers: urlHeaders, secret: stdNoPadSecret, format: 'standard_webhooks', nowSeconds: now }), true);
+
+  const invalidSecret = 'whsec' + '_' + 'not!valid-base64';
+  const rawB64 = createHmac('sha256', Buffer.from(invalidSecret, 'utf8')).update(\`dlv_3.\${now}.\${payload}\`).digest('base64');
+  assert.equal(
+    verifyWebhookSignature({
+      payload,
+      headers: { 'webhook-id': 'dlv_3', 'webhook-timestamp': String(now), 'webhook-signature': \`v1,\${rawB64}\` },
+      secret: invalidSecret,
+      format: 'standard_webhooks',
+      nowSeconds: now,
+    }),
+    true,
+  );
+  // Stripped-char base64 decoding must NOT pass for invalid secret
+  const strippedKey = Buffer.from('not!valid-base64', 'base64');
+  const strippedB64 = createHmac('sha256', strippedKey).update(\`dlv_3.\${now}.\${payload}\`).digest('base64');
+  assert.equal(
+    verifyWebhookSignature({
+      payload,
+      headers: { 'webhook-id': 'dlv_3', 'webhook-timestamp': String(now), 'webhook-signature': \`v1,\${strippedB64}\` },
+      secret: invalidSecret,
+      format: 'standard_webhooks',
+      nowSeconds: now,
+    }),
+    false,
   );
 
   // 4. github

@@ -3,7 +3,7 @@
   "api_title": "Pah Venture Messaging API",
   "api_version": "0.1.0",
   "base_url": "https://messaging.pahventure.com",
-  "openapi_sha256": "11acaab7e2a514a8d4ce0d1b4a5b15b95b5705ebda60b39e66da5f3b5145d21c",
+  "openapi_sha256": "351c08a140de3f9b54fc743f06279bba427cafae792801c34883eeae3a8b8e87",
   "models_count": 57,
   "resources_count": 11,
   "operations_count": 67,

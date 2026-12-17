@@ -277,10 +277,31 @@ public final class WebhookVerifier {
     private static byte[] decodeStandardSecret(String secret) {
         String trimmed = secret.trim();
         if (trimmed.startsWith("whsec_")) {
-            try {
-                byte[] decoded = Base64.getDecoder().decode(trimmed.substring(6));
-                if (decoded.length > 0) return decoded;
-            } catch (IllegalArgumentException ignored) {}
+            String raw = trimmed.substring(6);
+            if (!raw.isEmpty()) {
+                if (raw.length() % 4 == 0) {
+                    try {
+                        byte[] decoded = Base64.getDecoder().decode(raw);
+                        if (decoded.length > 0 && Base64.getEncoder().encodeToString(decoded).equals(raw)) {
+                            return decoded;
+                        }
+                    } catch (IllegalArgumentException ignored) {}
+                }
+                if (raw.indexOf('=') < 0 && raw.length() % 4 != 1) {
+                    try {
+                        byte[] decoded = Base64.getDecoder().decode(raw);
+                        if (decoded.length > 0 && Base64.getEncoder().withoutPadding().encodeToString(decoded).equals(raw)) {
+                            return decoded;
+                        }
+                    } catch (IllegalArgumentException ignored) {}
+                    try {
+                        byte[] decoded = Base64.getUrlDecoder().decode(raw);
+                        if (decoded.length > 0 && Base64.getUrlEncoder().withoutPadding().encodeToString(decoded).equals(raw)) {
+                            return decoded;
+                        }
+                    } catch (IllegalArgumentException ignored) {}
+                }
+            }
         }
         return trimmed.getBytes(StandardCharsets.UTF_8);
     }
@@ -397,7 +418,13 @@ function renderJavaExtras(tag) {
     return `
         public FinalizedMediaResponse uploadFile(
                 byte[] bytes, String fileName, String mimeType, String kind, String phoneNumberId) {
+            return uploadFile(bytes, fileName, mimeType, kind, phoneNumberId, "auto");
+        }
+
+        public FinalizedMediaResponse uploadFile(
+                byte[] bytes, String fileName, String mimeType, String kind, String phoneNumberId, String uploadTarget) {
             String sha256Hex = PahVentureClient.sha256Hex(bytes);
+            String target = (uploadTarget == null || uploadTarget.isBlank()) ? "auto" : uploadTarget;
             PrepareMediaUploadRequest req = new PrepareMediaUploadRequest()
                     .setFileName(fileName)
                     .setMimeType(mimeType)
@@ -405,7 +432,7 @@ function renderJavaExtras(tag) {
                     .setKind(kind)
                     .setPhoneNumberId(phoneNumberId)
                     .setSha256(sha256Hex)
-                    .setUploadTarget("auto");
+                    .setUploadTarget(target);
             PrepareMediaUploadResponse prepared = prepareUpload(req);
             if (prepared.getUploadUrl() == null || prepared.getUploadId() == null) {
                 throw new ApiException("Missing upload_url or upload_id", 500, "invalid_upload_session", null, null);
@@ -423,6 +450,17 @@ function renderJavaExtras(tag) {
     return `
         public boolean verifySignature(byte[] payload, Map<String, String> headers, String secret, String format) {
             return WebhookVerifier.verify(payload, headers, secret, format);
+        }
+
+        public boolean verifySignature(
+                byte[] payload,
+                Map<String, String> headers,
+                String secret,
+                String format,
+                String signatureHeader,
+                long toleranceSeconds,
+                long nowSeconds) {
+            return WebhookVerifier.verify(payload, headers, secret, format, signatureHeader, toleranceSeconds, nowSeconds);
         }`;
   }
   return '';
@@ -467,12 +505,17 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Duration;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 public class PahVentureClient {
     public static final String DEFAULT_BASE_URL = ${JSON.stringify(ir.baseUrl)};
+    private static final Set<String> RESTRICTED_UPLOAD_HEADERS = Set.of(
+            "content-length", "host", "connection", "date", "expect", "upgrade");
 
     private final String apiKey;
     private final String baseUrl;
@@ -573,7 +616,11 @@ ${getters}
     <T> T request(String method, String path, Map<String, String> query, Object body, Class<T> responseClass) {
         String raw = executeJson(method, path, query, body);
         try {
-            return raw.isBlank() ? mapper.readValue("{}", responseClass) : mapper.readValue(raw, responseClass);
+            if (raw == null || raw.isBlank()) {
+                boolean isList = Collection.class.isAssignableFrom(responseClass) || responseClass.isArray();
+                return mapper.readValue(isList ? "[]" : "{}", responseClass);
+            }
+            return mapper.readValue(raw, responseClass);
         } catch (IOException e) {
             throw new ApiException("Failed to parse JSON response: " + e.getMessage(), 500, "parse_error", null, raw);
         }
@@ -582,7 +629,12 @@ ${getters}
     <T> T requestType(String method, String path, Map<String, String> query, Object body, TypeReference<T> ref) {
         String raw = executeJson(method, path, query, body);
         try {
-            return raw.isBlank() ? mapper.readValue("{}", ref) : mapper.readValue(raw, ref);
+            if (raw == null || raw.isBlank()) {
+                var javaType = mapper.constructType(ref);
+                boolean isList = javaType.isCollectionLikeType() || javaType.isArrayType();
+                return mapper.readValue(isList ? "[]" : "{}", ref);
+            }
+            return mapper.readValue(raw, ref);
         } catch (IOException e) {
             throw new ApiException("Failed to parse JSON response: " + e.getMessage(), 500, "parse_error", null, raw);
         }
@@ -593,12 +645,16 @@ ${getters}
             HttpResponse<String> resp = httpClient.send(
                     buildRequest(method, path, query, body, false),
                     HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            String respBody = resp.body();
             if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
-                throw parseError(resp.statusCode(), resp.headers().firstValue("x-request-id").orElse(null), resp.body());
+                throw parseError(resp.statusCode(), resp.headers().firstValue("x-request-id").orElse(null), respBody);
             }
-            return resp.body();
+            return respBody != null ? respBody : "";
         } catch (ApiException e) {
             throw e;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new ApiException("HTTP request interrupted", 0, "network_error", null, null);
         } catch (Exception e) {
             throw new ApiException("HTTP request failed: " + e.getMessage(), 0, "network_error", null, null);
         }
@@ -609,13 +665,17 @@ ${getters}
             HttpResponse<byte[]> resp = httpClient.send(
                     buildRequest(method, path, query, null, true),
                     HttpResponse.BodyHandlers.ofByteArray());
+            byte[] respBody = resp.body();
             if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
                 throw parseError(resp.statusCode(), resp.headers().firstValue("x-request-id").orElse(null),
-                        new String(resp.body(), StandardCharsets.UTF_8));
+                        respBody == null ? "" : new String(respBody, StandardCharsets.UTF_8));
             }
-            return resp.body();
+            return respBody != null ? respBody : new byte[0];
         } catch (ApiException e) {
             throw e;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new ApiException("Binary request interrupted", 0, "network_error", null, null);
         } catch (Exception e) {
             throw new ApiException("Binary request failed: " + e.getMessage(), 0, "network_error", null, null);
         }
@@ -627,8 +687,12 @@ ${getters}
                     .uri(URI.create(targetUrl))
                     .timeout(timeout)
                     .method(method, HttpRequest.BodyPublishers.ofByteArray(bytes));
-            for (Map.Entry<String, String> e : headers.entrySet()) {
-                rb.header(e.getKey(), e.getValue());
+            if (headers != null) {
+                for (Map.Entry<String, String> e : headers.entrySet()) {
+                    if (e.getKey() == null || e.getValue() == null) continue;
+                    if (RESTRICTED_UPLOAD_HEADERS.contains(e.getKey().toLowerCase(Locale.ROOT))) continue;
+                    rb.header(e.getKey(), e.getValue());
+                }
             }
             HttpResponse<String> resp = httpClient.send(rb.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
@@ -636,6 +700,9 @@ ${getters}
             }
         } catch (ApiException e) {
             throw e;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new ApiException("Media upload interrupted", 0, "media_upload_failed", null, null);
         } catch (Exception e) {
             throw new ApiException("Media upload failed: " + e.getMessage(), 0, "media_upload_failed", null, null);
         }
@@ -665,6 +732,7 @@ function renderTest() {
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.pahventure.messaging.model.FinalizedMediaResponse;
 import com.pahventure.messaging.model.SendMessageResponse;
 import com.sun.net.httpserver.HttpServer;
@@ -672,6 +740,7 @@ import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import javax.crypto.Mac;
@@ -707,11 +776,13 @@ class PahVentureClientTest {
     @Test
     void uploadsFileInThreeSteps() throws Exception {
         AtomicReference<byte[]> uploaded = new AtomicReference<>();
+        AtomicReference<String> prepareBody = new AtomicReference<>();
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         int port = server.getAddress().getPort();
         server.createContext("/v1/media/uploads/prepare", ex -> {
+            prepareBody.set(new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
             String json = "{\\"upload_id\\":\\"upl_j1\\",\\"method\\":\\"PUT\\",\\"upload_url\\":\\"http://127.0.0.1:"
-                    + port + "/put/upl_j1\\",\\"headers\\":{\\"Content-Type\\":\\"image/webp\\"}}";
+                    + port + "/put/upl_j1\\",\\"headers\\":{\\"Content-Type\\":\\"image/webp\\",\\"Content-Length\\":\\"8\\",\\"Host\\":\\"127.0.0.1\\"}}";
             byte[] resp = json.getBytes(StandardCharsets.UTF_8);
             ex.sendResponseHeaders(201, resp.length);
             try (OutputStream os = ex.getResponseBody()) { os.write(resp); }
@@ -732,9 +803,10 @@ class PahVentureClientTest {
                     .baseUrl("http://127.0.0.1:" + port)
                     .build();
             FinalizedMediaResponse res = client.media().uploadFile(
-                    "RIFFwebp".getBytes(StandardCharsets.UTF_8), "sticker.webp", "image/webp", "sticker", null);
+                    "RIFFwebp".getBytes(StandardCharsets.UTF_8), "sticker.webp", "image/webp", "sticker", null, "direct");
             assertEquals("fil_j1", res.getFileId());
             assertEquals("RIFFwebp", new String(uploaded.get(), StandardCharsets.UTF_8));
+            assertTrue(prepareBody.get().contains("\\"upload_target\\":\\"direct\\""));
         } finally {
             server.stop(0);
         }
@@ -768,8 +840,51 @@ class PahVentureClientTest {
                 Map.of("webhook-id", "dlv_1", "webhook-timestamp", String.valueOf(now), "webhook-signature", "v1," + stdB64),
                 secret, "standard_webhooks", null, 300, now));
 
+        byte[] urlSafeKey = new byte[] {(byte) 0xfb, (byte) 0xff, (byte) 0xbf, (byte) 0xfe, 0x3e, 0x7f, 0x01, 0x02, 0x03, 0x04};
+        String urlSafeSecret = "whsec" + "_" + Base64.getUrlEncoder().withoutPadding().encodeToString(urlSafeKey);
+        String stdNoPadSecret = "whsec" + "_" + Base64.getEncoder().withoutPadding().encodeToString(urlSafeKey);
+        Mac urlMac = Mac.getInstance("HmacSHA256");
+        urlMac.init(new SecretKeySpec(urlSafeKey, "HmacSHA256"));
+        urlMac.update(("dlv_2." + now + ".").getBytes(StandardCharsets.UTF_8));
+        String urlB64 = Base64.getEncoder().encodeToString(urlMac.doFinal(payload));
+        Map<String, String> urlHeaders = Map.of(
+                "webhook-id", "dlv_2", "webhook-timestamp", String.valueOf(now), "webhook-signature", "v1," + urlB64);
+        PahVentureClient client = PahVentureClient.builder("pvm_java_key").build();
+        assertTrue(client.webhooks().verifySignature(payload, urlHeaders, urlSafeSecret, "standard_webhooks", null, 300, now));
+        assertTrue(WebhookVerifier.verify(payload, urlHeaders, stdNoPadSecret, "standard_webhooks", null, 300, now));
+
+        String invalidSecret = "whsec" + "_" + "not!valid-base64";
+        Mac rawMac = Mac.getInstance("HmacSHA256");
+        rawMac.init(new SecretKeySpec(invalidSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+        rawMac.update(("dlv_3." + now + ".").getBytes(StandardCharsets.UTF_8));
+        String rawB64 = Base64.getEncoder().encodeToString(rawMac.doFinal(payload));
+        assertTrue(WebhookVerifier.verify(
+                payload,
+                Map.of("webhook-id", "dlv_3", "webhook-timestamp", String.valueOf(now), "webhook-signature", "v1," + rawB64),
+                invalidSecret, "standard_webhooks", null, 300, now));
+
         assertTrue(WebhookVerifier.verify(
                 payload, Map.of("Authorization", "Bearer my_tok"), "my_tok", "bearer", null, 300, now));
+    }
+
+    @Test
+    void emptyBodyForListReturnsEmptyList() throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/v1/empty-list", ex -> {
+            ex.sendResponseHeaders(200, -1);
+            ex.close();
+        });
+        server.start();
+        try {
+            PahVentureClient client = PahVentureClient.builder("pvm_java_key")
+                    .baseUrl("http://127.0.0.1:" + server.getAddress().getPort())
+                    .build();
+            List<String> items = client.requestType("GET", "/v1/empty-list", null, null, new TypeReference<List<String>>() {});
+            assertNotNull(items);
+            assertTrue(items.isEmpty());
+        } finally {
+            server.stop(0);
+        }
     }
 }
 `;

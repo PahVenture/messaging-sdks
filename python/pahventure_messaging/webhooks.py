@@ -19,13 +19,29 @@ def _decode_standard_secret(secret: str) -> bytes:
     trimmed = secret.strip()
     if trimmed.startswith("whsec_"):
         raw = trimmed[6:]
-        padded = raw + "=" * (-len(raw) % 4)
-        try:
-            decoded = base64.b64decode(padded)
-            if decoded:
-                return decoded
-        except Exception:
-            pass
+        if raw:
+            if len(raw) % 4 == 0:
+                try:
+                    decoded = base64.b64decode(raw.encode("ascii"), validate=True)
+                    if decoded and base64.b64encode(decoded).decode("ascii") == raw:
+                        return decoded
+                except Exception:
+                    pass
+            if "=" not in raw and len(raw) % 4 != 1:
+                padded = (raw + "=" * (-len(raw) % 4)).encode("ascii", errors="strict") if raw.isascii() else None
+                if padded is not None:
+                    try:
+                        decoded = base64.b64decode(padded, validate=True)
+                        if decoded and base64.b64encode(decoded).decode("ascii").rstrip("=") == raw:
+                            return decoded
+                    except Exception:
+                        pass
+                    try:
+                        decoded = base64.b64decode(padded, altchars=b"-_", validate=True)
+                        if decoded and base64.urlsafe_b64encode(decoded).decode("ascii").rstrip("=") == raw:
+                            return decoded
+                    except Exception:
+                        pass
     return trimmed.encode("utf-8")
 
 

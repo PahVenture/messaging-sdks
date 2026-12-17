@@ -122,9 +122,29 @@ final class WebhookVerifier
     {
         $trimmed = trim($secret);
         if (str_starts_with($trimmed, 'whsec_')) {
-            $decoded = base64_decode(substr($trimmed, 6), true);
-            if ($decoded !== false && $decoded !== '') {
-                return $decoded;
+            $raw = substr($trimmed, 6);
+            if ($raw !== '') {
+                if (strlen($raw) % 4 === 0 && preg_match('~^[A-Za-z0-9+/=]+$~D', $raw) === 1) {
+                    $decoded = base64_decode($raw, true);
+                    if ($decoded !== false && $decoded !== '' && base64_encode($decoded) === $raw) {
+                        return $decoded;
+                    }
+                }
+                if (!str_contains($raw, '=') && strlen($raw) % 4 !== 1) {
+                    $pad = str_repeat('=', (4 - (strlen($raw) % 4)) % 4);
+                    if (preg_match('~^[A-Za-z0-9+/]+$~D', $raw) === 1) {
+                        $decoded = base64_decode($raw . $pad, true);
+                        if ($decoded !== false && $decoded !== '' && rtrim(base64_encode($decoded), '=') === $raw) {
+                            return $decoded;
+                        }
+                    }
+                    if (preg_match('~^[A-Za-z0-9_-]+$~D', $raw) === 1) {
+                        $decoded = base64_decode(strtr($raw, '-_', '+/') . $pad, true);
+                        if ($decoded !== false && $decoded !== '' && rtrim(strtr(base64_encode($decoded), '+/', '-_'), '=') === $raw) {
+                            return $decoded;
+                        }
+                    }
+                }
             }
         }
         return $trimmed;

@@ -215,9 +215,29 @@ final class WebhookVerifier
     {
         $trimmed = trim($secret);
         if (str_starts_with($trimmed, 'whsec_')) {
-            $decoded = base64_decode(substr($trimmed, 6), true);
-            if ($decoded !== false && $decoded !== '') {
-                return $decoded;
+            $raw = substr($trimmed, 6);
+            if ($raw !== '') {
+                if (strlen($raw) % 4 === 0 && preg_match('~^[A-Za-z0-9+/=]+$~D', $raw) === 1) {
+                    $decoded = base64_decode($raw, true);
+                    if ($decoded !== false && $decoded !== '' && base64_encode($decoded) === $raw) {
+                        return $decoded;
+                    }
+                }
+                if (!str_contains($raw, '=') && strlen($raw) % 4 !== 1) {
+                    $pad = str_repeat('=', (4 - (strlen($raw) % 4)) % 4);
+                    if (preg_match('~^[A-Za-z0-9+/]+$~D', $raw) === 1) {
+                        $decoded = base64_decode($raw . $pad, true);
+                        if ($decoded !== false && $decoded !== '' && rtrim(base64_encode($decoded), '=') === $raw) {
+                            return $decoded;
+                        }
+                    }
+                    if (preg_match('~^[A-Za-z0-9_-]+$~D', $raw) === 1) {
+                        $decoded = base64_decode(strtr($raw, '-_', '+/') . $pad, true);
+                        if ($decoded !== false && $decoded !== '' && rtrim(strtr(base64_encode($decoded), '+/', '-_'), '=') === $raw) {
+                            return $decoded;
+                        }
+                    }
+                }
             }
         }
         return $trimmed;
@@ -434,7 +454,7 @@ ${inits}
     {
         $url = $this->buildUrl($path, $query);
         $headers = $this->buildHeaders($body !== null, false);
-        $rawBody = $body !== null ? json_encode($body, JSON_THROW_ON_ERROR) : null;
+        $rawBody = $body !== null ? json_encode($body === [] ? (object) [] : $body, JSON_THROW_ON_ERROR) : null;
         $resp = $this->sendRaw($method, $url, $headers, $rawBody);
         if ($resp['status'] < 200 || $resp['status'] >= 300) {
             throw $this->buildApiException($resp['status'], $resp['body'], $resp['headers'] ?? []);
@@ -443,6 +463,15 @@ ${inits}
             return [];
         }
         $decoded = json_decode($resp['body'], true);
+        if (json_last_error() !== JSON_ERROR_NONE) {
+            throw new ApiException(
+                'Failed to parse JSON response: ' . json_last_error_msg(),
+                $resp['status'],
+                'parse_error',
+                $resp['headers']['x-request-id'] ?? null,
+                $resp['body'],
+            );
+        }
         return is_array($decoded) ? $decoded : ['value' => $decoded];
     }
 
@@ -494,6 +523,11 @@ ${inits}
             $this->defaultHeaders,
         );
         if ($this->apiKey !== null && $this->apiKey !== '') {
+            foreach (array_keys($headers) as $k) {
+                if (strtolower((string) $k) === 'authorization') {
+                    unset($headers[$k]);
+                }
+            }
             $headers['Authorization'] = 'Bearer ' . $this->apiKey;
         }
         if ($hasJsonBody) {
@@ -685,9 +719,65 @@ final class ClientTest extends TestCase
             $now,
         ));
 
+        $urlSafeKey = (string) hex2bin('fbffbffe3e7f01020304');
+        $urlSafeSecret = 'whsec' . '_' . rtrim(strtr(base64_encode($urlSafeKey), '+/', '-_'), '=');
+        $stdNoPadSecret = 'whsec' . '_' . rtrim(base64_encode($urlSafeKey), '=');
+        $urlB64 = base64_encode(hash_hmac('sha256', "dlv_2.{$now}.{$payload}", $urlSafeKey, true));
+        $urlHeaders = ['webhook-id' => 'dlv_2', 'webhook-timestamp' => (string) $now, 'webhook-signature' => "v1,{$urlB64}"];
+        $this->assertTrue(WebhookVerifier::verify($payload, $urlHeaders, $urlSafeSecret, 'standard_webhooks', null, 300, $now));
+        $this->assertTrue(WebhookVerifier::verify($payload, $urlHeaders, $stdNoPadSecret, 'standard_webhooks', null, 300, $now));
+
+        $invalidSecret = 'whsec' . '_' . 'not!valid-base64';
+        $rawB64 = base64_encode(hash_hmac('sha256', "dlv_3.{$now}.{$payload}", $invalidSecret, true));
+        $this->assertTrue(WebhookVerifier::verify(
+            $payload,
+            ['webhook-id' => 'dlv_3', 'webhook-timestamp' => (string) $now, 'webhook-signature' => "v1,{$rawB64}"],
+            $invalidSecret,
+            'standard_webhooks',
+            null,
+            300,
+            $now,
+        ));
+
         $ghHex = hash_hmac('sha256', $payload, $secret);
         $this->assertTrue(WebhookVerifier::verify($payload, ['X-Hub-Signature-256' => "sha256={$ghHex}"], $secret, 'github'));
         $this->assertTrue(WebhookVerifier::verify($payload, ['Authorization' => 'Bearer my_tok'], 'my_tok', 'bearer'));
+    }
+
+    public function testEmptyBodyEncodesAsObjectAndDedupsAuthHeader(): void
+    {
+        $captured = [];
+        $client = new PahVentureClient(
+            apiKey: 'pvm_php_key',
+            baseUrl: 'https://example.test',
+            defaultHeaders: ['authorization' => 'Bearer stale'],
+            httpHandler: static function (string $method, string $url, array $headers, ?string $body) use (&$captured): array {
+                $captured = compact('headers', 'body');
+                return ['status' => 200, 'body' => '{"ok":true}'];
+            },
+        );
+
+        $client->messages->markRead('12345', 'wamid.1', []);
+        $this->assertSame('{}', $captured['body']);
+        $authKeys = array_values(array_filter(array_keys($captured['headers']), static fn (string $k): bool => strtolower($k) === 'authorization'));
+        $this->assertSame(['Authorization'], $authKeys);
+        $this->assertSame('Bearer pvm_php_key', $captured['headers']['Authorization']);
+    }
+
+    public function testThrowsOnInvalidJsonResponse(): void
+    {
+        $client = new PahVentureClient(
+            apiKey: 'pvm_php_key',
+            baseUrl: 'https://example.test',
+            httpHandler: static fn (): array => ['status' => 200, 'body' => '{not-json'],
+        );
+
+        try {
+            $client->lines->list();
+            $this->fail('Expected ApiException on malformed JSON');
+        } catch (ApiException $e) {
+            $this->assertSame('parse_error', $e->errorCode);
+        }
     }
 }
 `;

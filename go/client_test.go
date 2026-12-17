@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 )
 
 func TestSendTextAndAuthHeader(t *testing.T) {
@@ -148,9 +149,59 @@ func TestVerifyAllWebhookFormats(t *testing.T) {
 		t.Fatal("github signature should verify")
 	}
 
+	urlSafeKey := []byte{0xfb, 0xff, 0xbf, 0xfe, 0x3e, 0x7f, 0x01, 0x02, 0x03, 0x04}
+	urlSafeSecret := "whsec" + "_" + base64.RawURLEncoding.EncodeToString(urlSafeKey)
+	urlMac := hmac.New(sha256.New, urlSafeKey)
+	urlMac.Write([]byte("dlv_2.1770000000."))
+	urlMac.Write(payload)
+	h3u := http.Header{}
+	h3u.Set("webhook-id", "dlv_2")
+	h3u.Set("webhook-timestamp", "1770000000")
+	h3u.Set("webhook-signature", "v1,"+base64.StdEncoding.EncodeToString(urlMac.Sum(nil)))
+	if !VerifyWebhookSignature(WebhookVerifyOptions{Payload: payload, Headers: h3u, Secret: urlSafeSecret, Format: "standard_webhooks", NowSeconds: now}) {
+		t.Fatal("standard_webhooks URL-safe unpadded signature should verify")
+	}
+
 	h5 := http.Header{}
 	h5.Set("Authorization", "Bearer tok_go_123")
 	if !VerifyWebhookSignature(WebhookVerifyOptions{Payload: payload, Headers: h5, Secret: "tok_go_123", Format: "bearer"}) {
 		t.Fatal("bearer signature should verify")
+	}
+}
+
+func TestTypedNilBodyOmitted(t *testing.T) {
+	var gotBody []byte
+	var gotContentType string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotContentType = r.Header.Get("Content-Type")
+		gotBody, _ = io.ReadAll(r.Body)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"ok":true}`))
+	}))
+	defer srv.Close()
+
+	client := NewClient("pvm_go_key", WithBaseURL(srv.URL))
+	if _, err := client.Messages.MarkRead(context.Background(), "111222", "wamid.1", nil); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(gotBody) != 0 {
+		t.Fatalf("expected empty request body for typed-nil pointer, got %q", string(gotBody))
+	}
+	if gotContentType != "" {
+		t.Fatalf("expected empty Content-Type for omitted body, got %q", gotContentType)
+	}
+}
+
+func TestWithTimeoutDoesNotMutateCallerClient(t *testing.T) {
+	custom := &http.Client{Timeout: 5 * time.Second}
+	client := NewClient("pvm_go_key", WithHTTPClient(custom), WithTimeout(12*time.Second))
+	if custom.Timeout != 5*time.Second {
+		t.Fatalf("expected caller *http.Client timeout unchanged (5s), got %v", custom.Timeout)
+	}
+	if client.httpClient == custom {
+		t.Fatal("expected WithTimeout to clone *http.Client")
+	}
+	if client.httpClient.Timeout != 12*time.Second {
+		t.Fatalf("expected client timeout 12s, got %v", client.httpClient.Timeout)
 	}
 }

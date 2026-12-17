@@ -41,8 +41,21 @@ function decodeStandardSecret(secret: string): Buffer {
   const trimmed = secret.trim();
   if (trimmed.startsWith('whsec_')) {
     const raw = trimmed.slice(6);
-    const decoded = Buffer.from(raw, 'base64');
-    if (decoded.length > 0) return decoded;
+    if (raw.length > 0) {
+      if (raw.length % 4 === 0 && /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(raw)) {
+        const decoded = Buffer.from(raw, 'base64');
+        if (decoded.length > 0 && decoded.toString('base64') === raw) return decoded;
+      }
+      if (raw.length % 4 !== 1 && /^[A-Za-z0-9+/]+$/.test(raw)) {
+        const padded = raw + '='.repeat((4 - (raw.length % 4)) % 4);
+        const decoded = Buffer.from(padded, 'base64');
+        if (decoded.length > 0 && decoded.toString('base64').replace(/=+$/, '') === raw) return decoded;
+      }
+      if (raw.length % 4 !== 1 && /^[A-Za-z0-9_-]+$/.test(raw)) {
+        const decoded = Buffer.from(raw, 'base64url');
+        if (decoded.length > 0 && decoded.toString('base64url') === raw) return decoded;
+      }
+    }
   }
   return Buffer.from(trimmed, 'utf8');
 }

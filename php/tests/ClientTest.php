@@ -108,8 +108,64 @@ final class ClientTest extends TestCase
             $now,
         ));
 
+        $urlSafeKey = (string) hex2bin('fbffbffe3e7f01020304');
+        $urlSafeSecret = 'whsec' . '_' . rtrim(strtr(base64_encode($urlSafeKey), '+/', '-_'), '=');
+        $stdNoPadSecret = 'whsec' . '_' . rtrim(base64_encode($urlSafeKey), '=');
+        $urlB64 = base64_encode(hash_hmac('sha256', "dlv_2.{$now}.{$payload}", $urlSafeKey, true));
+        $urlHeaders = ['webhook-id' => 'dlv_2', 'webhook-timestamp' => (string) $now, 'webhook-signature' => "v1,{$urlB64}"];
+        $this->assertTrue(WebhookVerifier::verify($payload, $urlHeaders, $urlSafeSecret, 'standard_webhooks', null, 300, $now));
+        $this->assertTrue(WebhookVerifier::verify($payload, $urlHeaders, $stdNoPadSecret, 'standard_webhooks', null, 300, $now));
+
+        $invalidSecret = 'whsec' . '_' . 'not!valid-base64';
+        $rawB64 = base64_encode(hash_hmac('sha256', "dlv_3.{$now}.{$payload}", $invalidSecret, true));
+        $this->assertTrue(WebhookVerifier::verify(
+            $payload,
+            ['webhook-id' => 'dlv_3', 'webhook-timestamp' => (string) $now, 'webhook-signature' => "v1,{$rawB64}"],
+            $invalidSecret,
+            'standard_webhooks',
+            null,
+            300,
+            $now,
+        ));
+
         $ghHex = hash_hmac('sha256', $payload, $secret);
         $this->assertTrue(WebhookVerifier::verify($payload, ['X-Hub-Signature-256' => "sha256={$ghHex}"], $secret, 'github'));
         $this->assertTrue(WebhookVerifier::verify($payload, ['Authorization' => 'Bearer my_tok'], 'my_tok', 'bearer'));
+    }
+
+    public function testEmptyBodyEncodesAsObjectAndDedupsAuthHeader(): void
+    {
+        $captured = [];
+        $client = new PahVentureClient(
+            apiKey: 'pvm_php_key',
+            baseUrl: 'https://example.test',
+            defaultHeaders: ['authorization' => 'Bearer stale'],
+            httpHandler: static function (string $method, string $url, array $headers, ?string $body) use (&$captured): array {
+                $captured = compact('headers', 'body');
+                return ['status' => 200, 'body' => '{"ok":true}'];
+            },
+        );
+
+        $client->messages->markRead('12345', 'wamid.1', []);
+        $this->assertSame('{}', $captured['body']);
+        $authKeys = array_values(array_filter(array_keys($captured['headers']), static fn (string $k): bool => strtolower($k) === 'authorization'));
+        $this->assertSame(['Authorization'], $authKeys);
+        $this->assertSame('Bearer pvm_php_key', $captured['headers']['Authorization']);
+    }
+
+    public function testThrowsOnInvalidJsonResponse(): void
+    {
+        $client = new PahVentureClient(
+            apiKey: 'pvm_php_key',
+            baseUrl: 'https://example.test',
+            httpHandler: static fn (): array => ['status' => 200, 'body' => '{not-json'],
+        );
+
+        try {
+            $client->lines->list();
+            $this->fail('Expected ApiException on malformed JSON');
+        } catch (ApiException $e) {
+            $this->assertSame('parse_error', $e->errorCode);
+        }
     }
 }

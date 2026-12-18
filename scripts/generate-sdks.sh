@@ -57,14 +57,10 @@ if [[ "$RUN_TESTS" -eq 1 ]]; then
     echo "--- [TypeScript] build & test ---"
     (
       cd "$OUT_DIR/typescript"
-      if [[ -x "./node_modules/.bin/tsc" ]]; then
-        ./node_modules/.bin/tsc -p tsconfig.json
-      elif command -v tsc >/dev/null 2>&1; then
-        tsc -p tsconfig.json
-      else
+      if [[ ! -x "./node_modules/.bin/tsc" || ! -d "./node_modules/@types/node" ]]; then
         npm install --no-audit --no-fund --silent
-        npm run build
       fi
+      npm run build
       npm test
     )
   fi

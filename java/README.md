@@ -45,7 +45,7 @@ System.out.println("Sent WAMID: " + sent.getWamid());
 ## Resources Included
 
 - `client.lines()` — `list()`, `getSyncState()`, `configureAutomation()`, `setDeliveryMode()`, `getDisplayNameStatus()`, `updateDisplayName()`, `getBusinessProfile()`, `updateBusinessProfile()`, `listQrCodes()`, `createQrCode()`, `deleteQrCode()`, `triggerCoexistenceSync()`
-- `client.messages()` — `send()`, `markRead()`
+- `client.messages()` — `send()`, `sendStickerCombo()`, `markRead()`
 - `client.conversations()` — `list()`, `listMessages()`, `searchMessages()`
 - `client.contacts()` — `list()`, `upsert()`, `blockUsers()`, `unblockUsers()`
 - `client.media()` — `list()`, `uploadFromUrl()`, `prepareUpload()`, `finalizeUpload()`, `download()`, `getSignedUrl()`

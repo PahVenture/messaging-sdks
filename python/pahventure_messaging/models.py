@@ -182,16 +182,21 @@ class MediaAttachmentRef(TypedDict, total=False):
     voice: bool
 
 class MediaFile(TypedDict, total=False):
+    animated: bool
     byte_len: int
     created_at: int
+    duration_ms: int
     file_id: str
     file_name: str
+    frame_count: int
+    height: int
     kind: str
     mime_type: str
     phone_number_id: str
     preview_url: str
     sha256: str
     status: str
+    width: int
 
 class MediaListResponse(TypedDict, total=False):
     media: List[MediaFile]
@@ -298,6 +303,22 @@ class SendMessageResponse(TypedDict, total=False):
     cursor_seq: int
     message_id: str
     wamid: str
+
+class SendStickerComboRequest(TypedDict, total=False):
+    """Send a 512x512 WebP sticker followed immediately by an audio clip or voice note as two consecutive WhatsApp messages."""
+    audio_file_id: str
+    recipient: str
+    reply_to_wamid: str
+    sticker_file_id: str
+    to: str
+    voice: bool
+
+class SendStickerComboResponse(TypedDict, total=False):
+    audio: SendMessageResponse
+    audio_error: str
+    mode: str
+    partial: bool
+    sticker: SendMessageResponse
 
 class SignedMediaUrlResponse(TypedDict, total=False):
     direct_signed_url: str

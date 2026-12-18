@@ -19,6 +19,12 @@ final class MessagesResource
         return $this->client->request('POST', '/v1/lines/' . rawurlencode((string) $phoneNumberId) . '/messages', $body, []);
     }
 
+    /** Send a 512x512 WebP sticker followed by an audio clip or voice note (two-message combo) */
+    public function sendStickerCombo(string $phoneNumberId, array $body): array
+    {
+        return $this->client->request('POST', '/v1/lines/' . rawurlencode((string) $phoneNumberId) . '/messages/sticker-combo', $body, []);
+    }
+
     /** Mark message as read with optional typing indicator */
     public function markRead(string $phoneNumberId, string $wamid, ?array $body = null): array
     {

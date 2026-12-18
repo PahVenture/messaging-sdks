@@ -10,17 +10,29 @@ import java.util.Map;
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class MediaFile {
+    @JsonProperty("animated")
+    private Boolean animated;
+
     @JsonProperty("byte_len")
     private Long byteLen;
 
     @JsonProperty("created_at")
     private Long createdAt;
 
+    @JsonProperty("duration_ms")
+    private Long durationMs;
+
     @JsonProperty("file_id")
     private String fileId;
 
     @JsonProperty("file_name")
     private String fileName;
+
+    @JsonProperty("frame_count")
+    private Long frameCount;
+
+    @JsonProperty("height")
+    private Long height;
 
     @JsonProperty("kind")
     private String kind;
@@ -40,6 +52,18 @@ public class MediaFile {
     @JsonProperty("status")
     private String status;
 
+    @JsonProperty("width")
+    private Long width;
+
+    public Boolean getAnimated() {
+        return this.animated;
+    }
+
+    public MediaFile setAnimated(Boolean animated) {
+        this.animated = animated;
+        return this;
+    }
+
     public Long getByteLen() {
         return this.byteLen;
     }
@@ -58,6 +82,15 @@ public class MediaFile {
         return this;
     }
 
+    public Long getDurationMs() {
+        return this.durationMs;
+    }
+
+    public MediaFile setDurationMs(Long durationMs) {
+        this.durationMs = durationMs;
+        return this;
+    }
+
     public String getFileId() {
         return this.fileId;
     }
@@ -73,6 +106,24 @@ public class MediaFile {
 
     public MediaFile setFileName(String fileName) {
         this.fileName = fileName;
+        return this;
+    }
+
+    public Long getFrameCount() {
+        return this.frameCount;
+    }
+
+    public MediaFile setFrameCount(Long frameCount) {
+        this.frameCount = frameCount;
+        return this;
+    }
+
+    public Long getHeight() {
+        return this.height;
+    }
+
+    public MediaFile setHeight(Long height) {
+        this.height = height;
         return this;
     }
 
@@ -127,6 +178,15 @@ public class MediaFile {
 
     public MediaFile setStatus(String status) {
         this.status = status;
+        return this;
+    }
+
+    public Long getWidth() {
+        return this.width;
+    }
+
+    public MediaFile setWidth(Long width) {
+        this.width = width;
         return this;
     }
 }

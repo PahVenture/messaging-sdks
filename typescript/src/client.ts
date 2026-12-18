@@ -42,6 +42,8 @@ import type {
   SendMessageRequestReaction,
   SendMessageRequestText,
   SendMessageResponse,
+  SendStickerComboRequest,
+  SendStickerComboResponse,
   SignedMediaUrlResponse,
   StateEvent,
   StateEventsResponse,
@@ -377,6 +379,16 @@ export class MessagesResource {
     return this.transport.request<SendMessageResponse>({
       method: 'POST',
       path: `/v1/lines/${encodeURIComponent(String(phoneNumberId))}/messages`,
+      body,
+      options,
+    });
+  }
+
+  /** Send a 512x512 WebP sticker followed by an audio clip or voice note (two-message combo) */
+  async sendStickerCombo(phoneNumberId: string, body: SendStickerComboRequest, options?: RequestOptions): Promise<SendStickerComboResponse> {
+    return this.transport.request<SendStickerComboResponse>({
+      method: 'POST',
+      path: `/v1/lines/${encodeURIComponent(String(phoneNumberId))}/messages/sticker-combo`,
       body,
       options,
     });

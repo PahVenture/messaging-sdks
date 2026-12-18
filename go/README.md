@@ -47,7 +47,7 @@ func main() {
 ## Resources Included
 
 - `client.Lines` — `List()`, `GetSyncState()`, `ConfigureAutomation()`, `SetDeliveryMode()`, `GetDisplayNameStatus()`, `UpdateDisplayName()`, `GetBusinessProfile()`, `UpdateBusinessProfile()`, `ListQrCodes()`, `CreateQrCode()`, `DeleteQrCode()`, `TriggerCoexistenceSync()`
-- `client.Messages` — `Send()`, `MarkRead()`
+- `client.Messages` — `Send()`, `SendStickerCombo()`, `MarkRead()`
 - `client.Conversations` — `List()`, `ListMessages()`, `SearchMessages()`
 - `client.Contacts` — `List()`, `Upsert()`, `BlockUsers()`, `UnblockUsers()`
 - `client.Media` — `List()`, `UploadFromUrl()`, `PrepareUpload()`, `FinalizeUpload()`, `Download()`, `GetSignedUrl()`

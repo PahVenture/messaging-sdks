@@ -247,16 +247,26 @@ export interface MediaAttachmentRef {
 }
 
 export interface MediaFile {
+  /** True when an inspected WebP sticker is animated */
+  animated?: boolean;
   byte_len?: number;
   created_at?: number;
+  /** Total animation duration in milliseconds for an animated WebP sticker */
+  duration_ms?: number;
   file_id?: string;
   file_name?: string;
+  /** Frame count for an inspected WebP sticker */
+  frame_count?: number;
+  /** Media height in pixels when inspected (e.g. 512 for stickers) */
+  height?: number;
   kind?: "image" | "video" | "audio" | "document" | "sticker";
   mime_type?: string;
   phone_number_id?: string;
   preview_url?: string;
   sha256?: string;
   status?: string;
+  /** Media width in pixels when inspected (e.g. 512 for stickers) */
+  width?: number;
 }
 
 export interface MediaListResponse {
@@ -382,6 +392,33 @@ export interface SendMessageResponse {
   cursor_seq?: number;
   message_id?: string;
   wamid?: string;
+}
+
+/** Send a 512x512 WebP sticker followed immediately by an audio clip or voice note as two consecutive WhatsApp messages. */
+export interface SendStickerComboRequest {
+  /** Library file_id of a stored WhatsApp-compatible audio clip */
+  audio_file_id: string;
+  /** Optional WhatsApp Business-Scoped User ID (BSUID; mutually exclusive with to) */
+  recipient?: string;
+  /** Optional wamid to quote on the sticker message */
+  reply_to_wamid?: string;
+  /** Library file_id of a stored 512x512 image/webp sticker (static or animated) */
+  sticker_file_id: string;
+  /** Recipient phone in E.164 digits (mutually exclusive with recipient) */
+  to?: string;
+  /** Send the audio as a voice note (requires audio/ogg Opus or audio/opus). Defaults to true for audio/ogg and audio/opus, otherwise false. */
+  voice?: boolean;
+}
+
+export interface SendStickerComboResponse {
+  audio?: SendMessageResponse;
+  /** Error detail when partial is true; null when both messages succeeded */
+  audio_error?: string;
+  /** Delivery mode identifier */
+  mode: "two_message_combo";
+  /** True when the sticker succeeded but the follow-up audio message failed */
+  partial: boolean;
+  sticker?: SendMessageResponse;
 }
 
 export interface SignedMediaUrlResponse {

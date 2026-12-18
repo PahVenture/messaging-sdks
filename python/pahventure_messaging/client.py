@@ -48,6 +48,8 @@ from .models import (
     SendMessageRequestReaction,
     SendMessageRequestText,
     SendMessageResponse,
+    SendStickerComboRequest,
+    SendStickerComboResponse,
     SignedMediaUrlResponse,
     StateEvent,
     StateEventsResponse,
@@ -241,6 +243,10 @@ class MessagesResource:
     def send(self, phone_number_id: str, body: Union[SendMessageRequest, Dict[str, Any]]) -> SendMessageResponse:
         """Send a WhatsApp message (text, reply, media, sticker, location, contacts, reaction, interactive, template)"""
         return self._transport.request("POST", f"/v1/lines/{quote(str(phone_number_id), safe='')}/messages", body=body)
+
+    def send_sticker_combo(self, phone_number_id: str, body: Union[SendStickerComboRequest, Dict[str, Any]]) -> SendStickerComboResponse:
+        """Send a 512x512 WebP sticker followed by an audio clip or voice note (two-message combo)"""
+        return self._transport.request("POST", f"/v1/lines/{quote(str(phone_number_id), safe='')}/messages/sticker-combo", body=body)
 
     def mark_read(self, phone_number_id: str, wamid: str, body: Optional[Union[MarkReadRequest, Dict[str, Any]]] = None) -> Dict[str, Any]:
         """Mark message as read with optional typing indicator"""

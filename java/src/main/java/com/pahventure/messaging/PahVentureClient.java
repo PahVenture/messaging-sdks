@@ -328,6 +328,10 @@ public class PahVentureClient {
             return client.request("POST", "/v1/lines/" + PahVentureClient.encodePath(phoneNumberId) + "/messages", null, body, SendMessageResponse.class);
         }
 
+        public SendStickerComboResponse sendStickerCombo(String phoneNumberId, SendStickerComboRequest body) {
+            return client.request("POST", "/v1/lines/" + PahVentureClient.encodePath(phoneNumberId) + "/messages/sticker-combo", null, body, SendStickerComboResponse.class);
+        }
+
         public Map<String, Object> markRead(String phoneNumberId, String wamid, MarkReadRequest body) {
             return client.requestType("POST", "/v1/lines/" + PahVentureClient.encodePath(phoneNumberId) + "/messages/" + PahVentureClient.encodePath(wamid) + "/read", null, body, new TypeReference<Map<String, Object>>() {});
         }

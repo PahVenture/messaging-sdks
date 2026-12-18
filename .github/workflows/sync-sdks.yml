@@ -16,11 +16,17 @@ permissions:
   contents: write
   pull-requests: write
 
+concurrency:
+  group: messaging-sdks-sync
+  cancel-in-progress: false
+
 jobs:
   regenerate:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ secrets.SDK_SYNC_TOKEN || github.token }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
@@ -48,21 +54,26 @@ jobs:
           ./scripts/generate-sdks.sh --url "$SPEC_URL" --out . --test
           rm -rf typescript/node_modules typescript/dist typescript/package-lock.json java/target php/vendor
 
-      - name: Open PR if SDKs changed
+      - name: Open or update PR if SDKs changed
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.SDK_SYNC_TOKEN || github.token }}
         run: |
-          if [[ -n "$(git status --porcelain)" ]]; then
-            BRANCH="chore/sync-sdks-$(date -u +%Y%m%d-%H%M%S)"
-            git config user.name "Pah Venture Automation"
-            git config user.email "hola@pahventure.com"
-            git checkout -b "$BRANCH"
-            git add openapi manifest.json typescript python go java php
-            git commit -m "chore(sdks): regenerate SDKs from OpenAPI 3.1 spec"
-            git push origin "$BRANCH"
+          set -euo pipefail
+          if [[ -z "$(git status --porcelain)" ]]; then
+            echo "SDKs are already up to date."
+            exit 0
+          fi
+          BRANCH="chore/sync-sdks"
+          git config user.name "Pah Venture Automation"
+          git config user.email "hola@pahventure.com"
+          git checkout -B "$BRANCH"
+          git add openapi manifest.json typescript python go java php
+          git commit -m "chore(sdks): regenerate SDKs from OpenAPI 3.1 spec"
+          git push --force origin "$BRANCH"
+          if gh pr view "$BRANCH" --json state --jq '.state' 2>/dev/null | grep -qx "OPEN"; then
+            echo "Updated existing open PR for $BRANCH."
+          else
             gh pr create --base main --head "$BRANCH" \
               --title "chore(sdks): regenerate SDKs from OpenAPI 3.1 spec" \
               --body "Automated regeneration from live OpenAPI 3.1 specification. All 5 SDK test suites passed."
-          else
-            echo "SDKs are already up to date."
           fi

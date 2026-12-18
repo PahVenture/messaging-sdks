@@ -41,7 +41,7 @@ is_valid = verify_webhook_signature(raw_body, request.headers, os.environ["PVM_W
 ## Resources Included
 
 - `client.lines` — `list()`, `get_sync_state()`, `configure_automation()`, `set_delivery_mode()`, `get_display_name_status()`, `update_display_name()`, `get_business_profile()`, `update_business_profile()`, `list_qr_codes()`, `create_qr_code()`, `delete_qr_code()`, `trigger_coexistence_sync()`
-- `client.messages` — `send()`, `mark_read()`
+- `client.messages` — `send()`, `send_sticker_combo()`, `mark_read()`
 - `client.conversations` — `list()`, `list_messages()`, `search_messages()`
 - `client.contacts` — `list()`, `upsert()`, `block_users()`, `unblock_users()`
 - `client.media` — `list()`, `upload_from_url()`, `prepare_upload()`, `finalize_upload()`, `download()`, `get_signed_url()`

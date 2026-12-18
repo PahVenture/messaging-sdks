@@ -703,10 +703,18 @@
       },
       "MediaFile": {
         "properties": {
+          "animated": {
+            "description": "True when an inspected WebP sticker is animated",
+            "type": "boolean"
+          },
           "byte_len": {
             "type": "integer"
           },
           "created_at": {
+            "type": "integer"
+          },
+          "duration_ms": {
+            "description": "Total animation duration in milliseconds for an animated WebP sticker",
             "type": "integer"
           },
           "file_id": {
@@ -714,6 +722,14 @@
           },
           "file_name": {
             "type": "string"
+          },
+          "frame_count": {
+            "description": "Frame count for an inspected WebP sticker",
+            "type": "integer"
+          },
+          "height": {
+            "description": "Media height in pixels when inspected (e.g. 512 for stickers)",
+            "type": "integer"
           },
           "kind": {
             "enum": [
@@ -740,6 +756,10 @@
           },
           "status": {
             "type": "string"
+          },
+          "width": {
+            "description": "Media width in pixels when inspected (e.g. 512 for stickers)",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -1121,6 +1141,70 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "SendStickerComboRequest": {
+        "description": "Send a 512x512 WebP sticker followed immediately by an audio clip or voice note as two consecutive WhatsApp messages.",
+        "properties": {
+          "audio_file_id": {
+            "description": "Library file_id of a stored WhatsApp-compatible audio clip",
+            "type": "string"
+          },
+          "recipient": {
+            "description": "Optional WhatsApp Business-Scoped User ID (BSUID; mutually exclusive with to)",
+            "type": "string"
+          },
+          "reply_to_wamid": {
+            "description": "Optional wamid to quote on the sticker message",
+            "type": "string"
+          },
+          "sticker_file_id": {
+            "description": "Library file_id of a stored 512x512 image/webp sticker (static or animated)",
+            "type": "string"
+          },
+          "to": {
+            "description": "Recipient phone in E.164 digits (mutually exclusive with recipient)",
+            "type": "string"
+          },
+          "voice": {
+            "description": "Send the audio as a voice note (requires audio/ogg Opus or audio/opus). Defaults to true for audio/ogg and audio/opus, otherwise false.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sticker_file_id",
+          "audio_file_id"
+        ],
+        "type": "object"
+      },
+      "SendStickerComboResponse": {
+        "properties": {
+          "audio": {
+            "$ref": "#/components/schemas/SendMessageResponse"
+          },
+          "audio_error": {
+            "description": "Error detail when partial is true; null when both messages succeeded",
+            "type": "string"
+          },
+          "mode": {
+            "description": "Delivery mode identifier",
+            "enum": [
+              "two_message_combo"
+            ],
+            "type": "string"
+          },
+          "partial": {
+            "description": "True when the sticker succeeded but the follow-up audio message failed",
+            "type": "boolean"
+          },
+          "sticker": {
+            "$ref": "#/components/schemas/SendMessageResponse"
+          }
+        },
+        "required": [
+          "mode",
+          "partial"
+        ],
         "type": "object"
       },
       "SignedMediaUrlResponse": {
@@ -2712,6 +2796,49 @@
         ]
       }
     },
+    "/v1/lines/{phone_number_id}/messages/sticker-combo": {
+      "post": {
+        "description": "Validates both stored media items up front, then sends the sticker followed immediately by the audio clip. WhatsApp Cloud API does not yet support native embedded-audio stickers.",
+        "operationId": "sendStickerCombo",
+        "parameters": [
+          {
+            "description": "WhatsApp Business phone_number_id",
+            "in": "path",
+            "name": "phone_number_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendStickerComboRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SendStickerComboResponse"
+                }
+              }
+            },
+            "description": "Two-message combo receipt (partial is true if only the sticker succeeded)"
+          }
+        },
+        "summary": "Send a 512x512 WebP sticker followed by an audio clip or voice note (two-message combo)",
+        "tags": [
+          "Messages"
+        ]
+      }
+    },
     "/v1/lines/{phone_number_id}/messages/{wamid}/read": {
       "post": {
         "operationId": "markMessageRead",
@@ -3142,7 +3269,56 @@
         ]
       },
       "post": {
+        "description": "Accepts raw binary file bytes (not multipart/form-data) with Content-Type set to the file's WhatsApp-supported MIME type and metadata passed via x-media-kind, x-line-id, and x-file-name headers.",
         "operationId": "uploadMediaDirect",
+        "parameters": [
+          {
+            "description": "Media kind: image, video, audio, document (default), or sticker",
+            "in": "header",
+            "name": "x-media-kind",
+            "required": false,
+            "schema": {
+              "enum": [
+                "image",
+                "video",
+                "audio",
+                "document",
+                "sticker"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Optional WhatsApp Business phone_number_id to scope this upload to (required for line-restricted keys)",
+            "in": "header",
+            "name": "x-line-id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Optional percent-encoded original filename",
+            "in": "header",
+            "name": "x-file-name",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "description": "Raw binary media bytes (do not wrap in multipart/form-data); set Content-Type to the file's MIME type.",
+          "required": true
+        },
         "responses": {
           "201": {
             "content": {
@@ -3155,7 +3331,7 @@
             "description": "Uploaded media record"
           }
         },
-        "summary": "Upload a media file or 512x512 WebP sticker via multipart/form-data",
+        "summary": "Upload a media file or 512x512 WebP sticker as raw binary bytes (up to 25 MB)",
         "tags": [
           "Media"
         ]

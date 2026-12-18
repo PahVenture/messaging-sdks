@@ -369,6 +369,15 @@ func (s *MessagesService) Send(ctx context.Context, phoneNumberId string, body *
 	return &out, nil
 }
 
+// SendStickerCombo: Send a 512x512 WebP sticker followed by an audio clip or voice note (two-message combo)
+func (s *MessagesService) SendStickerCombo(ctx context.Context, phoneNumberId string, body *SendStickerComboRequest) (*SendStickerComboResponse, error) {
+	var out SendStickerComboResponse
+	if err := s.client.doJSON(ctx, "POST", fmt.Sprintf("/v1/lines/%s/messages/sticker-combo", url.PathEscape(phoneNumberId)), nil, body, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 // MarkRead: Mark message as read with optional typing indicator
 func (s *MessagesService) MarkRead(ctx context.Context, phoneNumberId string, wamid string, body *MarkReadRequest) (map[string]any, error) {
 	var out map[string]any

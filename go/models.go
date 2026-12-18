@@ -209,16 +209,21 @@ type MediaAttachmentRef struct {
 }
 
 type MediaFile struct {
+	Animated *bool `json:"animated,omitempty"`
 	ByteLen int64 `json:"byte_len,omitempty"`
 	CreatedAt int64 `json:"created_at,omitempty"`
+	DurationMs int64 `json:"duration_ms,omitempty"`
 	FileId string `json:"file_id,omitempty"`
 	FileName string `json:"file_name,omitempty"`
+	FrameCount int64 `json:"frame_count,omitempty"`
+	Height int64 `json:"height,omitempty"`
 	Kind string `json:"kind,omitempty"`
 	MimeType string `json:"mime_type,omitempty"`
 	PhoneNumberId string `json:"phone_number_id,omitempty"`
 	PreviewUrl string `json:"preview_url,omitempty"`
 	Sha256 string `json:"sha256,omitempty"`
 	Status string `json:"status,omitempty"`
+	Width int64 `json:"width,omitempty"`
 }
 
 type MediaListResponse struct {
@@ -339,6 +344,24 @@ type SendMessageResponse struct {
 	CursorSeq int64 `json:"cursor_seq,omitempty"`
 	MessageId string `json:"message_id,omitempty"`
 	Wamid string `json:"wamid,omitempty"`
+}
+
+// SendStickerComboRequest: Send a 512x512 WebP sticker followed immediately by an audio clip or voice note as two consecutive WhatsApp messages.
+type SendStickerComboRequest struct {
+	AudioFileId string `json:"audio_file_id"`
+	Recipient string `json:"recipient,omitempty"`
+	ReplyToWamid string `json:"reply_to_wamid,omitempty"`
+	StickerFileId string `json:"sticker_file_id"`
+	To string `json:"to,omitempty"`
+	Voice *bool `json:"voice,omitempty"`
+}
+
+type SendStickerComboResponse struct {
+	Audio *SendMessageResponse `json:"audio,omitempty"`
+	AudioError string `json:"audio_error,omitempty"`
+	Mode string `json:"mode"`
+	Partial *bool `json:"partial"`
+	Sticker *SendMessageResponse `json:"sticker,omitempty"`
 }
 
 type SignedMediaUrlResponse struct {
